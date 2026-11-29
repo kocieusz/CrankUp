@@ -18,7 +18,11 @@ using Clock=std::chrono::steady_clock;
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 Spec all[]={{1,Gate,1,-54,120,-65},{2,Compressor,1,-22,3,3},{3,Drive,1,9,4900,-3},
     {4,Amp,1,24,5300,-10},{5,Cab,1,65,9800,0},{6,Equalizer,1,1,-2,2},
-    {7,Chorus,1,.65f,3.5f,30},{8,Tremolo,1,3,40,0},{9,Delay,1,380,33,24},{10,Room,1,2.5f,48,18}};
+    {7,Chorus,1,.65f,3.5f,30},{8,Tremolo,1,3,40,0},{9,Delay,1,380,33,24},{10,Room,1,2.5f,48,18},
+    {11,Fuzz,1,62,45,0,-3},{12,AutoWah,1,18,320,55,35},{13,Phaser,1,.6f,80,35,50},{14,Flanger,1,.25f,70,55,50},
+    {15,Vibe,1,3.2f,75,50,0},{16,Plate,1,2.2f,35,18,22}};
+constexpr int allCount=int(sizeof(all)/sizeof(all[0]));
+static_assert(allCount==KindCount,"every effect kind is exercised");
 void convolutionTest(){
     std::mt19937 rand(42);std::uniform_real_distribution<float> uniform(-.1f,.1f);
     for(int len:{1,63,64,65,128,149,640,4096}) {
@@ -37,7 +41,7 @@ void routingTest(){
     check(std::abs(l.back()-.19f)<.00002&&l==r,"empty chain gain");
     std::vector<Spec> list(std::begin(all),std::end(all));
     for(float rate:{32000.f,44100.f,48000.f,96000.f,192000.f}) {
-        e.reset(rate);e.publish(list.data(),10,0,-6,false);
+        e.reset(rate);e.publish(list.data(),allCount,0,-6,false);
         float maxChange=0;int t=0;
         for(int b=0;b<350;++b){
             int frames=(b%3==0?1:b%3==1?31:79);
@@ -68,9 +72,10 @@ void formatTest(){
         fmt.write(raw,1,x);check(std::abs(fmt.read(raw,1)-x)<.00006f,"ASIO conversion");}}
     std::cout<<"ASIO conversion: packed PCM16/24/32, padded PCM16/18/20/24 and float32/64.\n";
 }
-template<int n> void benchmark(){
+template<int n> void benchmark(bool modern=false){
     constexpr int cycles=10000;Engine e;e.reset(48000);
-    Spec lead[]={all[0],all[2],all[3],all[4],all[8],all[9]};e.publish(lead,6,0,-6,false);
+    Spec lead[]={all[0],all[2],all[3],all[4],all[8],all[9]};
+    Spec fresh[]={all[10],all[11],all[12],all[13],all[14],all[15]};e.publish(modern?fresh:lead,6,0,-6,false);
     float l[n],r[n],input[n];for(int j=0;j<n;j++)input[j]=float(.22*std::sin(j*.114));
     std::vector<double> times;times.reserve(cycles);
     for(int i=-200;i<cycles;++i){
@@ -78,7 +83,7 @@ template<int n> void benchmark(){
         if(i>=0)times.push_back(std::chrono::duration<double,std::micro>(b-a).count());
     }
     std::sort(times.begin(),times.end());std::cout<<std::fixed<<std::setprecision(2)
-        <<"48 kHz, "<<n<<" frames, 6-pedal chain, 10000 blocks. DSP microseconds: median="
+        <<"48 kHz, "<<n<<" frames, 6-pedal "<<(modern?"2.0 chain (fuzz, wah, phaser, flanger, vibe, plate)":"chain")<<", 10000 blocks. DSP microseconds: median="
         <<times[5000]<<", p99="<<times[9900]<<", max="<<times.back()<<", block budget="<<n/0.048<<" us.\n";
 }
 std::atomic<int> hardwareBlocks{0};
@@ -97,7 +102,7 @@ int hardware(const wchar_t* id) {
     if(fxAttach(id,owner)) {
         Info d;fxInfo(&d);std::cout<<"Attached: "<<d.rate<<" Hz, "<<d.frames<<" frames, "<<d.inputs<<" inputs, "<<d.outputs<<" outputs.\n";
         int input=d.inputs>1?1:0;
-        if(fxPrepareSized(input,0,nullptr,32) && fxGraph(all,10,0,-6,0) && fxStart()){
+        if(fxPrepareSized(input,0,nullptr,32) && fxGraph(all,allCount,0,-6,0) && fxStart()){
             fxInfo(&d);std::cout<<"Actual ASIO buffer: "<<d.frames<<" frames.\n";
             for(int j=0;j<200;j++){MSG msg;while(PeekMessage(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessage(&msg);}Sleep(10);}
             Metrics m{};fxMetrics(&m);fxInfo(&d);std::cout<<"Silent callbacks="<<hardwareBlocks<<", driver I/O samples="<<d.inLatency<<"+"<<d.outLatency
@@ -149,6 +154,6 @@ int wmain(int argc,wchar_t** argv){
         std::cout<<"Silent hardware playback routes opened: "<<passed<<"\n";CoUninitialize();return passed==2?0:2;
     }
     if(argc==3&&std::wstring(argv[1])==L"--hardware")return hardware(argv[2]);
-    try{_mm_setcsr(_mm_getcsr()|0x8040);convolutionTest();routingTest();concurrencyTest();formatTest();smallBufferTest();hostIntegrationTest();bridgeTest();benchmark<32>();benchmark<64>();return 0;}
+    try{_mm_setcsr(_mm_getcsr()|0x8040);convolutionTest();routingTest();concurrencyTest();formatTest();smallBufferTest();hostIntegrationTest();bridgeTest();benchmark<32>();benchmark<64>();benchmark<32>(true);return 0;}
     catch(const std::exception& e){std::cerr<<"FAILED: "<<e.what()<<"\n";return 1;}
 }

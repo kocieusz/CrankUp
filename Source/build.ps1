@@ -30,6 +30,10 @@ try {
         if ($LASTEXITCODE) { throw 'Audio test build failed.' }
         & .\AudioTests.exe
         if ($LASTEXITCODE) { throw 'Audio tests failed.' }
+        & cl @argsCPP '..\tests\effect_tests.cpp' /Fe:EffectTests.exe
+        if ($LASTEXITCODE) { throw 'Effect test build failed.' }
+        & .\EffectTests.exe
+        if ($LASTEXITCODE) { throw 'Effect quality tests failed.' }
         & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:exe /codepage:65001 /out:ModelTests.exe @refs @modelSources '..\tests\ModelTests.cs'
         if ($LASTEXITCODE) { throw 'Model test build failed.' }
         & .\ModelTests.exe

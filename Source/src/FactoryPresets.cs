@@ -17,7 +17,7 @@ internal sealed class FactoryTone {
 }
 internal static class FactoryPresets {
     public static readonly string[] Banks={"Melodie wokalu","Kosmos i ambient","Clean i groove","Blues i crunch",
-        "Metal i riffy","Indie i vintage","Klasyczne brzmienia","Pusty łańcuch"};
+        "Metal i riffy","Indie i vintage","Fuzz i psychodelia","Funk i filtry","Klasyczne brzmienia","Pusty łańcuch"};
     static Pedal Gate(double threshold,double release,double floor){return new Pedal(0,threshold,release,floor);}
     static Pedal Comp(double threshold,double ratio,double makeup){return new Pedal(1,threshold,ratio,makeup);}
     static Pedal Drive(double gain,double tone,double level){return new Pedal(2,gain,tone,level);}
@@ -28,6 +28,12 @@ internal static class FactoryPresets {
     static Pedal Trem(double rate,double depth){return new Pedal(7,rate,depth);}
     static Pedal Echo(double milliseconds,double feedback,double amount){return new Pedal(8,milliseconds,feedback,amount);}
     static Pedal Room(double decay,double damping,double amount){return new Pedal(9,decay,damping,amount);}
+    static Pedal Fuzz(double fuzz,double tone,double mid,double level){return new Pedal(10,fuzz,tone,mid,level);}
+    static Pedal Wah(double sensitivity,double hz,double resonance,double voice){return new Pedal(11,sensitivity,hz,resonance,voice);}
+    static Pedal Phase(double rate,double depth,double resonance,double mix){return new Pedal(12,rate,depth,resonance,mix);}
+    static Pedal Flange(double rate,double depth,double feedback,double mix){return new Pedal(13,rate,depth,feedback,mix);}
+    static Pedal Vibe(double rate,double intensity,double mix){return new Pedal(14,rate,intensity,mix);}
+    static Pedal Plate(double decay,double damping,double predelay,double amount){return new Pedal(15,decay,damping,predelay,amount);}
 
     public static readonly FactoryTone[] All={
         new FactoryTone("Klasyczne brzmienia","British Crunch",
@@ -139,7 +145,44 @@ internal static class FactoryPresets {
             Chorus(0.4,3.4,45), Echo(27,0,33), Drive(6,2800,-3), Cab(82,6300,0), Eq(0,1.5,-2)),
         new FactoryTone("Indie i vintage","Canyon Twang",
             "Do niskiej melodii z pustymi strunami. Spróbuj mostkowego przetwornika i mocnego ataku. Szybsze tremolo porusza jednocześnie suchą gitarę i krótkie echo.",-1.5,
-            Amp(4,8600,-6), Cab(53,12000,0), Echo(163,15,25), Trem(4.8,39), Room(2.2,36,25))
+            Amp(4,8600,-6), Cab(53,12000,0), Echo(163,15,25), Trem(4.8,39), Room(2.2,36,25)),
+        // Copperline 2.0: tones built around the new effects.
+        new FactoryTone("Fuzz i psychodelia","Lamp Smoke",
+            "Psychodeliczny lead z pulsującą lampą przed fuzzem. Graj podciągnięcia na strunach G i H i pozwól nucie płynąć razem z pulsowaniem.",-2,
+            Vibe(2.6,80,50), Fuzz(58,40,2,-3), Cab(70,6800,0), Plate(2.6,45,25,20)),
+        new FactoryTone("Fuzz i psychodelia","Velvet Sustain",
+            "Śpiewny, długi sustain do solówek. Podniesiony środek nie ginie w miksie. Ścisz gitarę o jedną trzecią, a fuzz zrobi się bardziej szklisty.",-2,
+            Gate(-58,150,-60), Fuzz(74,36,5,-4), Cab(80,6600,0), Echo(420,28,18), Room(1.8,55,12)),
+        new FactoryTone("Fuzz i psychodelia","Wall of Static",
+            "Ściana fuzzu do shoegaze. Uderzaj szerokie akordy z pustymi strunami i trzymaj je, aż płyta i powolny flanger zaczną je przesuwać.",-4.5,
+            Fuzz(100,28,-6,-2), Cab(60,6200,0), Flange(0.08,60,40,35), Plate(5.5,40,30,38)),
+        new FactoryTone("Fuzz i psychodelia","Garage Sputter",
+            "Lżejszy, jasny fuzz do garażowych riffów. Mocne kostkowanie daje chrypę, delikatne zostaje prawie czyste. Krótkie odbicie dodaje szorstkiego slapbacku.",0,
+            Fuzz(35,70,3,-3), Cab(110,7600,0), Echo(110,8,22)),
+        new FactoryTone("Funk i filtry","Quack Sixteen",
+            "Funkowe szesnastki. Graj akordy nonowe na wysokich strunach i akcentuj co drugą ósemkę: filtr otwiera się szeroko tylko przy mocnych uderzeniach.",-1.5,
+            Comp(-24,4,4), Wah(22,300,62,20), Amp(3,7600,-6), Cab(80,10500,0)),
+        new FactoryTone("Funk i filtry","Talking Lead",
+            "Nosowe wah przed przesterem. Graj pojedyncze nuty z wyraźnym atakiem i wibracją, a filtr zaśpiewa samogłoskami.",-10.5,
+            Wah(16,420,80,85), Drive(10,4200,-3), Amp(12,5200,-9), Cab(75,8200,0), Echo(300,22,16)),
+        new FactoryTone("Funk i filtry","Low Envelope",
+            "Filtr do jednostrunowych linii basowych na strunach E i A. Ciche dźwięki zostają ciemne, a każdy akcent otwiera mięsiste „uau”.",-1.5,
+            Wah(24,160,48,10), Amp(4,6000,-6), Cab(70,8000,0)),
+        new FactoryTone("Funk i filtry","Glass Phase",
+            "Clean z wolnym phaserem do akordów z pustymi strunami i rytmicznych arpeggiów. Jeden przebieg phasera trwa mniej więcej dwa takty w średnim tempie.",0,
+            Comp(-24,2.6,2.5), Phase(0.45,75,25,50), Amp(2,8200,-5), Cab(78,11500,0), Plate(1.6,40,12,14)),
+        new FactoryTone("Kosmos i ambient","Halo Plate",
+            "Ogromna, jasna płyta z odsuniętym ogonem. Zagraj pojedynczy dźwięk lub flażolet i pozwól mu wybrzmieć do końca. Pre-delay zostawia czysty atak.",-0.5,
+            Comp(-28,3,3), Amp(1,7800,-5), Cab(60,12000,0), Echo(520,38,24), Plate(7.5,30,45,40)),
+        new FactoryTone("Metal i riffy","Jet Stream",
+            "Flangowany riff w duchu hard rocka końca lat 70. Graj power chordy na dwóch najniższych strunach. Jeden przebieg flangera trwa około ośmiu sekund.",-12,
+            Gate(-50,80,-65), Amp(26,6200,-11), Cab(82,8000,0), Flange(0.12,80,65,50)),
+        new FactoryTone("Blues i crunch","Orange Swirl",
+            "Phaser przed crunchem, jak na rockowych płytach z przełomu lat 70. i 80. Szybkie riffy na strunach D i G zyskują ruch bez utraty ataku.",-6,
+            Phase(0.55,85,18,50), Amp(16,5400,-10), Cab(70,7800,0), Room(1.2,55,10)),
+        new FactoryTone("Clean i groove","Liquid Chords",
+            "Lampowe falowanie do soulowych akordów i dwudźwięków. Zagraj kciukiem bas, a palcami tercje na strunach G i H.",-0.5,
+            Vibe(4.4,60,50), Amp(2,7400,-5), Cab(70,11000,0), Room(1.4,52,12))
     };
     public static int[][] BankEntries() {
         return Banks.Select(bank=>Enumerable.Range(0,All.Length).Where(i=>All[i].Bank==bank).ToArray()).ToArray();

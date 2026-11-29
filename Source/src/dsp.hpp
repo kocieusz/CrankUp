@@ -1,17 +1,29 @@
 #pragma once
 #include "convolution.hpp"
+#include "effects.hpp"
 #include <atomic>
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <unordered_map>
+#if defined(_M_X64) || defined(__x86_64__)
 #include <xmmintrin.h>
+#endif
 
 namespace copper {
 constexpr int maxPedals = 24, chunk = 32;
-enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room };
-struct Spec { int id, kind, enabled; float a,b,c; };
+enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room,
+            Fuzz, AutoWah, Phaser, Flanger, Vibe, Plate, KindCount };
+struct Spec { int id, kind, enabled; float a,b,c,d; };
 struct Source { std::vector<float> ir; int rate, version; };
+// Denormal floats are flushed to zero on the audio thread (SSE FTZ/DAZ or ARM FZ).
+inline void flushDenormals() noexcept {
+#if defined(_M_X64) || defined(__x86_64__)
+    _mm_setcsr(_mm_getcsr()|0x8040);
+#elif defined(__aarch64__)
+    uint64_t fpcr; __asm__ volatile("mrs %0, fpcr":"=r"(fpcr)); __asm__ volatile("msr fpcr, %0"::"r"(fpcr|(uint64_t(1)<<24)));
+#endif
+}
 inline float gain(float db) noexcept { return std::exp(db * .11512925465f); }
 inline float pole(float hz,float sr) noexcept { return 1.f-std::exp(float(-2*pi)*hz/sr); }
 inline float slew(float x,float& state,float k) noexcept { return state += k*(x-state); }
@@ -63,8 +75,48 @@ inline Params prepare(const Spec& s,float sr) {
         const float times[]={.0297f,.0371f,.0411f,.0437f};
         for(int i=0;i<4;++i) p[i]=std::pow(.001f,times[i]/s.a);
         p[4]=pole(11000.f*std::pow(.075f,s.b*.01f),sr); p[5]=s.c*.01f; break;
+    }
+    // Level compensation below was fitted on a modelled guitar DI, so that
+    // switching an effect on or turning its tone controls keeps loudness steady.
+    case Fuzz: p[0]=gain(6+.36f*s.a); p[1]=s.b*.01f; p[2]=gain(s.c);
+        p[3]=gain(s.d-6.2f*(1-std::exp(-s.a/30))-9.8f*(1-s.b*.01f)); break;
+    case AutoWah: {
+        float q=.75f*std::pow(13.f,s.c*.01f), m=s.d*.01f;
+        p[0]=2.2f*gain(s.a); p[1]=s.b; p[2]=1/q;
+        // Equal-power morph between resonant low-pass and band-pass.
+        p[3]=std::cos(m*1.5707964f)*std::pow(q/.75f,-.2f); p[4]=std::sin(m*1.5707964f)*2.23f/q*std::pow(q/.75f,.47f); break;
+    }
+    case Phaser: {
+        float fb=s.c*.01f, m=s.d*.01f;
+        p[0]=s.a/sr; p[1]=1.9f*s.b*.01f; p[2]=fb; p[3]=m;
+        p[4]=(1+1.64f*m*(1-m))*std::pow(10.f,-.21f*fb*fb*m); break;
+    }
+    case Flanger: {
+        float fb=s.c*.01f, m=s.d*.01f;
+        p[0]=s.a/sr; p[1]=5.5f*s.b*.01f; p[2]=fb; p[3]=m;
+        p[4]=(1+1.48f*m*(1-m))*std::pow(10.f,.15f*fb*fb*m); break;
+    }
+    case Vibe: {
+        float m=s.c*.01f;
+        p[0]=s.a/sr; p[1]=s.b*.01f; p[2]=m; p[3]=1+4*m*(1-m)*(.2f+.33f*std::sqrt(s.b*.01f)); break;
+    }
+    case Plate: {
+        // Full figure-of-eight loop is 0.7254 s and passes the decay gain four times.
+        p[0]=std::min(.985f,std::pow(10.f,-.544f/s.a)); p[1]=pole(15500.f*std::pow(1100.f/15500.f,s.b*.01f),sr);
+        p[2]=s.c*.001f*sr; p[3]=s.d*.01f; break;
     }}
     return p;
+}
+inline std::unique_ptr<fx::Unit> makeUnit(int kind,float sr) {
+    switch(kind) {
+    case Fuzz: return std::make_unique<fx::FuzzUnit>(sr);
+    case AutoWah: return std::make_unique<fx::WahUnit>(sr);
+    case Phaser: return std::make_unique<fx::PhaserUnit>(sr);
+    case Flanger: return std::make_unique<fx::FlangerUnit>(sr);
+    case Vibe: return std::make_unique<fx::VibeUnit>(sr);
+    case Plate: return std::make_unique<fx::PlateUnit>(sr);
+    default: return nullptr;
+    }
 }
 inline float sinePhase(float phase) noexcept {
     if (phase >= 1) phase -= 1;
@@ -73,10 +125,11 @@ inline float sinePhase(float phase) noexcept {
 }
 class Pedal {
     int type;
-    float sr, smooth, env=0, gated=0, phase=0, wet=0;
+    float sr, smooth, env=0, gated=0, phase=0, wet=0, wetHalf=0, fade=0;
     float attack,release, gateAttack,dcPole,loBand,hiBand,prePole,bodyPole,echoTone;
-    bool initialized=false;
+    bool initialized=false, asleep=false;
     Params p{};
+    std::unique_ptr<fx::Unit> unit;
     Channel ch[2]{};
     Ring lines[4], diffuser[4];
     float damping[4]{};
@@ -97,9 +150,23 @@ class Pedal {
         float tone=slew(out,st.high,p[1]);
         return (amp ? tone+.16f*slew(tone,st.body,bodyPole) : tone) * p[2];
     }
+    void runUnit(float* left,float* right,int n,bool enabled) noexcept {
+        if(unit->trails()) {unit->runTrails(left,right,n,p.data(),enabled);return;}
+        if(!enabled && wet<.00001f && wetHalf<.00001f) {wet=wetHalf=0;asleep=true;return;}
+        // A unit that slept starts clean; the crossfade hides the restart.
+        if(asleep) {unit->reset();asleep=false;}
+        float a[chunk],b[chunk];
+        std::copy(left,left+n,a);std::copy(right,right+n,b);
+        unit->run(a,b,n,p.data());
+        // Two cascaded poles give an S-shaped crossfade without a slope step.
+        for(int i=0;i<n;++i) {
+            slew(slew(enabled?1.f:0.f,wetHalf,fade),wet,fade);
+            left[i]+=wet*(a[i]-left[i]);right[i]+=wet*(b[i]-right[i]);
+        }
+    }
 public:
     Pedal(int kind,float sampleRate,const Source* source) : type(kind),sr(sampleRate) {
-        smooth=1-std::exp(-1/(.007f*sr)); attack=1-std::exp(-1/(.004f*sr));
+        smooth=1-std::exp(-1/(.007f*sr)); fade=1-std::exp(-1/(.0035f*sr)); attack=1-std::exp(-1/(.004f*sr));
         release=1-std::exp(-1/(.090f*sr)); gateAttack=1-std::exp(-1/(.0012f*sr));
         dcPole=pole(18,sr); loBand=pole(220,sr); hiBand=pole(2200,sr);
         prePole=pole(kind==Amp ? 115.f:180.f,sr); bodyPole=pole(700,sr); echoTone=pole(4400,sr);
@@ -110,6 +177,7 @@ public:
             const float scatter[]={.0047f,.0017f,.0053f,.0023f};
             for(int i=0;i<4;++i) { lines[i].init(int(sr*time[i])|1); diffuser[i].init(int(sr*scatter[i])|1); }
         }
+        unit=makeUnit(kind,sr);
         if(type==Cab) {
             auto ir=source ? resampleIR(source->ir,source->rate,sr) : resampleIR(stockCabinet(),48000,sr);
             kernel=std::make_unique<Kernel>(ir);
@@ -117,9 +185,10 @@ public:
         }
     }
     void process(float* left,float* right,int n,const Params& target,bool enabled) noexcept {
-        if(!initialized) { p=target; wet=enabled?1.f:0.f; initialized=true; }
+        if(!initialized) { p=target; wet=wetHalf=enabled?1.f:0.f; initialized=true; }
         float k=1.f/(1.f+1.f/(smooth*n));
         for(size_t j=0;j<p.size();++j) p[j]+=k*(target[j]-p[j]);
+        if(unit) {runUnit(left,right,n,enabled);return;}
         // Long effects keep their delay lines warm when bypassed.
         if(!enabled && wet<.00001f && type!=Delay && type!=Room && type!=Chorus) {wet=0; return;}
         for(int i=0;i<n;++i) {

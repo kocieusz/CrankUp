@@ -129,7 +129,8 @@ class App {
                 Native.Check(Native.fxIR(p.Id,p.IR==null?null:p.IR.Data,p.IR==null?0:p.IR.Data.Length,p.IR==null?0:p.IR.Rate));
                 uploaded[p.Id]=p.IR;
             }
-            specs[i]=new Native.Spec{Id=p.Id,Kind=p.Kind,On=p.Enabled?1:0,A=(float)p.Values[0],B=(float)p.Values[1],C=p.Values.Length>2?(float)p.Values[2]:0};
+            specs[i]=new Native.Spec{Id=p.Id,Kind=p.Kind,On=p.Enabled?1:0,A=(float)p.Values[0],B=(float)p.Values[1],
+                C=p.Values.Length>2?(float)p.Values[2]:0,D=p.Values.Length>3?(float)p.Values[3]:0};
         }
         Native.Check(Native.fxGraph(specs,specs.Length,0,(float)rig.Master,bypass?1:0));
         foreach(int id in uploaded.Keys.Where(k=>!active.Contains(k)).ToArray())uploaded.Remove(id);
@@ -219,7 +220,7 @@ class App {
     void Add(int k){if(rig.Pedals.Count>=24)return;int i=chain.SelectedIndex+1;rig.Pedals.Insert(i,new Pedal(k));EditAt(i);}
     static MenuItem Item(ItemsControl menu,string title,Action f){var m=new MenuItem{Header=title};m.Click+=delegate{f();};menu.Items.Add(m);return m;}
     void OpenMenu(string target,ContextMenu menu){menu.PlacementTarget=Get<Button>(target);menu.Placement=PlacementMode.Bottom;menu.VerticalOffset=4;menu.IsOpen=true;}
-    void AddMenu(){var menu=new ContextMenu();for(int i=0;i<EffectType.All.Length;i++){int k=i;Item(menu,EffectType.All[k].Name+"   ·   "+EffectType.All[k].Group,()=>Guard(()=>Add(k)));}OpenMenu("Add",menu);}
+    void AddMenu(){var menu=new ContextMenu();foreach(int i in EffectType.MenuOrder){int k=i;Item(menu,EffectType.All[k].Name+"   ·   "+EffectType.All[k].Group,()=>Guard(()=>Add(k)));}OpenMenu("Add",menu);}
     void SetRig(Rig next){rig=next;dirty=false;bypass=false;UpdateBypass();Redraw(0);}
     Window Dialog(string name){
         var dialog=ReadView<Window>(name);dialog.Owner=win;
@@ -503,7 +504,7 @@ class App {
         });
         SetRig(Rig.Factory(4));Add(3);Add(4);Duplicate();Move(-1);TogglePedal();Remove();
         if(rig.Pedals.Count!=2||rig.Pedals[1].Kind!=4)throw new Exception("Chain edit failed");
-        for(int i=0;i<10;i++)Add(i);
+        for(int i=0;i<EffectType.All.Length;i++)Add(i);
         for(int i=0;i<rig.Pedals.Count;i++){chain.SelectedIndex=i;win.UpdateLayout();}
         while(rig.Pedals.Count<24)Add(8);Add(0);if(rig.Pedals.Count!=24)throw new Exception("Chain limit");
         foreach(int i in Enumerable.Range(0,Rig.Names.Length)){SetRig(Rig.Factory(i));if(chain.Items.Count!=rig.Pedals.Count)throw new Exception("Preset mismatch");}

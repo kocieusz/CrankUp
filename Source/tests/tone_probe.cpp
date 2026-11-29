@@ -79,7 +79,7 @@ int main(int argc,char** argv){
     if(argc!=3)return 2;
     std::ifstream config(argv[1]);std::ofstream out(argv[2]);
     if(!config||!out)return 2;
-    _mm_setcsr(_mm_getcsr()|0x8040);
+    flushDenormals();
     auto source=performance();int index,count,total=0;float master;
     out<<"index,normal_peak,hot_peak,normal_rms,attack_rms,muted_rms,lead_rms,tail_rms,late_rms,soft_rms\n";
     out<<std::fixed<<std::setprecision(2);
@@ -87,7 +87,7 @@ int main(int argc,char** argv){
         if(count<0||count>maxPedals)return 2;
         std::vector<Spec> chain(count);
         for(int j=0;j<count;j++){chain[j].id=j+1;chain[j].enabled=1;
-            if(!(config>>chain[j].kind>>chain[j].a>>chain[j].b>>chain[j].c))return 2;}
+            if(!(config>>chain[j].kind>>chain[j].a>>chain[j].b>>chain[j].c>>chain[j].d))return 2;}
         if(count==0)continue;
         auto soft=render(chain,master,source,.09f),normal=render(chain,master,source,.32f),hot=render(chain,master,source,.85f);
         if(normal.peak<.001||normal.peak>=1||hot.peak>=1)return 3;

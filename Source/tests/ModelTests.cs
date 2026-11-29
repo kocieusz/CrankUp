@@ -12,7 +12,8 @@ class ModelTests {
                 var rig=Rig.Factory(i);
                 output.WriteLine(string.Format(culture,"{0} {1} {2}",i,rig.Master,rig.Pedals.Count));
                 foreach(var p in rig.Pedals){
-                    output.WriteLine(string.Format(culture,"{0} {1} {2} {3}",p.Kind,p.Values[0],p.Values[1],p.Values.Length==3?p.Values[2]:0));
+                    output.WriteLine(string.Format(culture,"{0} {1} {2} {3} {4}",p.Kind,p.Values[0],p.Values[1],
+                        p.Values.Length>2?p.Values[2]:0,p.Values.Length>3?p.Values[3]:0));
                 }
             }
         }
