@@ -13,6 +13,7 @@ struct CopperlineApp: App {
     init() {
         let args = CommandLine.arguments
         if args.contains("--selftest") { exit(SelfTest.run() ? 0 : 1) }
+        if let i = args.firstIndex(of: "--export-tones"), i + 1 < args.count { exit(SelfTest.exportTones(to: args[i + 1]) ? 0 : 1) }
         if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
             exit(Snapshot.run(into: URL(fileURLWithPath: args[i + 1])) ? 0 : 1)
         }

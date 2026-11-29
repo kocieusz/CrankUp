@@ -1,0 +1,99 @@
+name: Build
+
+# Every push builds and tests both apps and keeps the installers as artifacts.
+# A tag such as v2.0.0 also publishes them as a GitHub release.
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (ASIO, WPF)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        shell: pwsh
+        run: .\windows\build.ps1 -Tests
+      - name: Installer
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '2.0.0' }
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q "/DAppVersion=$version" windows\installer\copperline.iss
+          if ($LASTEXITCODE) { throw 'Installer build failed.' }
+          Get-ChildItem dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            dist/*.exe
+            windows/out/*.png
+            windows/out/*.log
+            windows/out/*.csv
+          if-no-files-found: warn
+
+  macos:
+    name: macOS (CoreAudio, SwiftUI)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine quality tests
+        run: |
+          clang++ -std=c++17 -O2 engine/tests/effect_tests.cpp -o effect_tests && ./effect_tests
+          clang++ -std=c++17 -O2 engine/tests/tone_probe.cpp -o tone_probe
+      - name: App, model and audio host checks
+        working-directory: macos
+        run: |
+          swift build -c release
+          BIN=$(swift build -c release --show-bin-path)
+          "$BIN/Copperline" --selftest
+          "$BIN/Copperline" --export-tones ../factory-tones.txt
+          ../tone_probe ../factory-tones.txt ../factory-levels.csv
+          "$BIN/HostCheck"
+          "$BIN/Copperline" --snapshot ../dist/screens
+      - name: Universal app and DMG
+        run: |
+          VERSION=2.0.0
+          if [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          macos/bundle.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos
+          path: |
+            dist/*.dmg
+            dist/screens/*.png
+            factory-levels.csv
+          if-no-files-found: warn
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            artifacts/windows/dist/*.exe artifacts/macos/dist/*.dmg \
+            --title "Copperline $VERSION" --notes-file .github/release-notes.md

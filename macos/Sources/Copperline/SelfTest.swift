@@ -59,6 +59,16 @@ enum SelfTest {
         print(failures == 0 ? "macOS model checks passed: \(catalog.effects.count) effects, \(catalog.tones.count) factory entries, preset and WAV round trips." : "\(failures) model check(s) failed.")
         return failures == 0
     }
+    /// Same text format as ModelTests --export-tones on Windows, read by engine/tests/tone_probe.cpp.
+    static func exportTones(to path: String) -> Bool {
+        var lines: [String] = []
+        for i in Catalog.shared.tones.indices {
+            let rig = Rig.factory(i)
+            lines.append("\(i) \(rig.master) \(rig.pedals.count)")
+            for p in rig.pedals { let v = p.values + [0, 0, 0, 0]; lines.append("\(p.kind) \(v[0]) \(v[1]) \(v[2]) \(v[3])") }
+        }
+        return (try? (lines.joined(separator: "\n") + "\n").write(toFile: path, atomically: true, encoding: .utf8)) != nil
+    }
     private static func le(_ v: UInt32) -> [UInt8] { [UInt8(v & 0xFF), UInt8(v >> 8 & 0xFF), UInt8(v >> 16 & 0xFF), UInt8(v >> 24)] }
     private static func le16(_ v: UInt16) -> [UInt8] { [UInt8(v & 0xFF), UInt8(v >> 8)] }
 }
