@@ -58,6 +58,14 @@ class App {
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline."+name+".xaml"))return (T)XamlReader.Load(stream);
     }
     T Get<T>(string name) where T:FrameworkElement{return (T)win.FindName(name);}
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
+    // Windows 11 draws a dark title bar that matches the graphite canvas. Older systems ignore it.
+    static void DarkChrome(Window w){
+        w.SourceInitialized+=delegate{
+            try{var hwnd=new WindowInteropHelper(w).Handle;int on=1,caption=0x001B1716;
+                DwmSetWindowAttribute(hwnd,20,ref on,4);DwmSetWindowAttribute(hwnd,35,ref caption,4);}catch(Exception){}
+        };
+    }
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};}
     void Click(string name,Action action){Get<Button>(name).Click+=delegate{Guard(action);};}
     void Guard(Action f){try{f();}catch(Exception e){if(testing)throw;MessageBox.Show(win,e.Message,"Copperline",MessageBoxButton.OK,MessageBoxImage.Information);}}
@@ -72,7 +80,7 @@ class App {
     }
     public App(bool test) {
         testing=test;
-        win=ReadView<Window>("Main");
+        win=ReadView<Window>("Main");DarkChrome(win);
         win.Height=Math.Min(win.Height,SystemParameters.WorkArea.Height);
         win.Width=Math.Min(win.Width,SystemParameters.WorkArea.Width);
         chain=Get<ListBox>("Chain");master=Get<Slider>("Volume");rig=Rig.Factory(0);
@@ -252,7 +260,7 @@ class App {
     }
     void SetRig(Rig next){rig=next;dirty=false;bypass=false;UpdateBypass();Redraw(0);}
     Window Dialog(string name){
-        var dialog=ReadView<Window>(name);dialog.Owner=win;
+        var dialog=ReadView<Window>(name);dialog.Owner=win;DarkChrome(dialog);
         dialog.Width=Math.Min(dialog.Width,SystemParameters.WorkArea.Width-16);
         dialog.Height=Math.Min(dialog.Height,SystemParameters.WorkArea.Height-16);
         return dialog;
