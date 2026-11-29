@@ -10,17 +10,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build and test
         shell: pwsh
-        run: .\Source\build.ps1 -Tests
+        run: .\windows\build.ps1 -Tests
       - name: Upload screenshots, measurements and binaries
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: copperline-windows
           path: |
-            Source/out/*.png
-            Source/out/*.log
-            Source/out/*.csv
-            Source/out/*.txt
-            Source/out/Copperline.exe
-            Source/out/CopperDSP.dll
+            windows/out/*.png
+            windows/out/*.log
+            windows/out/*.csv
+            windows/out/*.txt
+            windows/out/Copperline.exe
+            windows/out/CopperDSP.dll
           if-no-files-found: warn

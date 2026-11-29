@@ -1,0 +1,498 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copperline catalogue shared by the Windows and macOS apps.
+     Effect order is the engine kind (0..15) and must never change: presets store it. -->
+<catalog version="1">
+ <effects>
+  <effect kind="0" name="Noise Gate" group="Dynamika" color="#9CC9A4" icon="M1,17 L8,17 10,5 14,5 16,17 23,17">
+   <about>Wycisza szum między frazami. Ustaw próg tuż powyżej poziomu szumu gitary.</about>
+   <dial name="Próg" unit="dB" min="-85" max="-15" default="-54" step="0.5"/>
+   <dial name="Zamykanie" unit="ms" min="10" max="1000" default="120" step="1" log="true"/>
+   <dial name="Tłumienie" unit="dB" min="-80" max="-12" default="-65" step="1"/>
+  </effect>
+  <effect kind="1" name="Compressor" group="Dynamika" color="#7FC6B3" icon="M2,18 L10,10 22,7">
+   <about>Wyrównuje dynamikę kostkowania i wydłuża wybrzmiewanie. Oba kanały dzielą detektor poziomu.</about>
+   <dial name="Próg" unit="dB" min="-48" max="0" default="-22" step="0.5"/>
+   <dial name="Ratio" unit=":1" min="1" max="16" default="3" step="0.1"/>
+   <dial name="Wyrównanie" unit="dB" min="-12" max="18" default="3" step="0.5"/>
+  </effect>
+  <effect kind="2" name="Overdrive" group="Przester" color="#A6CF73" icon="M1,17 Q6,17 8,11 T16,5 L23,5">
+   <about>Asymetryczny overdrive z podcięciem basu przed przesterem. Sprawdza się też jako boost przed wzmacniaczem.</about>
+   <dial name="Drive" unit="dB" min="0" max="40" default="14" step="0.5"/>
+   <dial name="Tone" unit="Hz" min="350" max="10000" default="3800" step="10" log="true"/>
+   <dial name="Level" unit="dB" min="-30" max="6" default="-7" step="0.5"/>
+  </effect>
+  <effect kind="3" name="Amp Head" group="Wzmacniacz" color="#EDB36C" icon="M1,15 L5,15 7,6 10,17 13,6 16,17 18,10 23,10">
+   <about>Dwa stopnie przesterowania z dwukrotnym nadpróbkowaniem. Dodaj Cabinet za wzmacniaczem, żeby uzyskać brzmienie głośnika gitarowego.</about>
+   <dial name="Gain" unit="dB" min="0" max="48" default="18" step="0.5"/>
+   <dial name="Tone" unit="Hz" min="500" max="12000" default="5600" step="10" log="true"/>
+   <dial name="Master wzmacniacza" unit="dB" min="-36" max="0" default="-12" step="0.5"/>
+  </effect>
+  <effect kind="4" name="Cabinet" group="Kolumna / IR" color="#CDAE8E" icon="M3,4 L21,4 21,19 3,19 Z M7,15 Q12,5 17,15">
+   <about>Splot z odpowiedzią impulsową kolumny. Użyj wbudowanej symulacji 4×12 lub załaduj własny impuls WAV.</about>
+   <dial name="Dolne odcięcie" unit="Hz" min="20" max="350" default="65" step="1" log="true"/>
+   <dial name="Górne odcięcie" unit="Hz" min="1200" max="18000" default="9800" step="10" log="true"/>
+   <dial name="Poziom" unit="dB" min="-24" max="12" default="0" step="0.5"/>
+  </effect>
+  <effect kind="5" name="Three Band EQ" group="Korekcja" color="#DCCF8C" icon="M2,15 L7,15 10,6 14,17 18,10 22,10">
+   <about>Trzy pasma regulują dół, środek i górę. Punkty podziału to 220 Hz i 2,2 kHz.</about>
+   <dial name="Bass" unit="dB" min="-18" max="18" default="0" step="0.5"/>
+   <dial name="Middle" unit="dB" min="-18" max="18" default="0" step="0.5"/>
+   <dial name="Treble" unit="dB" min="-18" max="18" default="0" step="0.5"/>
+  </effect>
+  <effect kind="6" name="Stereo Chorus" group="Modulacja" color="#7FCAD8" icon="M1,12 Q5,2 10,12 T20,12 L23,9">
+   <about>Dwie modulowane linie opóźniające poszerzają sygnał w stereo. Mix ustala proporcję efektu.</about>
+   <dial name="Szybkość" unit="Hz" min="0.05" max="6" default="0.8" step="0.05" log="true"/>
+   <dial name="Głębokość" unit="ms" min="0.2" max="10" default="3" step="0.1"/>
+   <dial name="Mix" unit="%" min="0" max="100" default="28" step="1"/>
+  </effect>
+  <effect kind="7" name="Tremolo" group="Modulacja" color="#93B8DD" icon="M1,12 Q4,2 7,12 T13,12 T19,12 T25,12">
+   <about>Płynnie moduluje głośność sygnału. Głębokość reguluje siłę pulsowania.</about>
+   <dial name="Szybkość" unit="Hz" min="0.1" max="16" default="4" step="0.1" log="true"/>
+   <dial name="Głębokość" unit="%" min="0" max="100" default="50" step="1"/>
+  </effect>
+  <effect kind="8" name="Tape Echo" group="Echo" color="#B8B0E2" icon="M3,4 L3,19 M9,7 L9,17 M15,10 L15,16 M21,12 L21,15">
+   <about>Powtórzenia stopniowo ciemnieją w pętli sprzężenia. Czas ustawiasz w milisekundach.</about>
+   <dial name="Czas" unit="ms" min="10" max="1200" default="340" step="1" log="true"/>
+   <dial name="Sprzężenie" unit="%" min="0" max="92" default="32" step="1"/>
+   <dial name="Ilość echa" unit="%" min="0" max="100" default="22" step="1"/>
+  </effect>
+  <effect kind="9" name="Room Reverb" group="Pogłos" color="#D7A9CB" icon="M1,5 L4,5 6,18 9,8 12,16 15,10 18,14 22,12">
+   <about>Pogłos stereo z siecią opóźnień i dyfuzją. Tłumienie skraca wybrzmiewanie wysokich częstotliwości.</about>
+   <dial name="Wybrzmiewanie" unit="s" min="0.2" max="9" default="1.8" step="0.1" log="true"/>
+   <dial name="Tłumienie" unit="%" min="0" max="100" default="45" step="1"/>
+   <dial name="Ilość pogłosu" unit="%" min="0" max="100" default="17" step="1"/>
+  </effect>
+  <effect kind="10" name="Fuzz" group="Przester" color="#EC8A63" icon="M1,15 L4,15 4,6 9,6 9,15 14,15 14,6 19,6 19,15 23,15">
+   <about>Dwa kaskadowe stopnie diodowego obcinania z ośmiokrotnym nadpróbkowaniem i antyaliasingiem, więc nawet wysokie dźwięki pozostają czyste. Barwa przechodzi od ciemnego dołu do jasnej góry z klasycznym wycięciem środka. Środek przywraca lub pogłębia to wycięcie.</about>
+   <dial name="Fuzz" unit="%" min="0" max="100" default="62" step="1"/>
+   <dial name="Barwa" unit="%" min="0" max="100" default="45" step="1"/>
+   <dial name="Środek" unit="dB" min="-12" max="12" default="0" step="0.5"/>
+   <dial name="Poziom" unit="dB" min="-30" max="6" default="-3" step="0.5"/>
+  </effect>
+  <effect kind="11" name="Auto-Wah" group="Filtr" color="#EEC65C" icon="M1,16 C6,16 8,15 10,10 C11,6 12,4 13,4 C14,4 15,8 16,12 C17,15 19,16 23,16">
+   <about>Filtr rezonansowy otwiera się razem z siłą uderzenia w struny. Barwa przechodzi od mięsistego filtra dolnoprzepustowego do nosowego brzmienia kaczki. Częstotliwość ustala położenie zamkniętego filtra, a Czułość to, jak mocno trzeba zagrać, żeby go otworzyć.</about>
+   <dial name="Czułość" unit="dB" min="0" max="40" default="18" step="0.5"/>
+   <dial name="Częstotliwość" unit="Hz" min="100" max="1500" default="320" step="1" log="true"/>
+   <dial name="Rezonans" unit="%" min="0" max="100" default="55" step="1"/>
+   <dial name="Barwa" unit="%" min="0" max="100" default="35" step="1"/>
+  </effect>
+  <effect kind="12" name="Phaser" group="Modulacja" color="#73A9E6" icon="M2,12 C2,6 7,4 10,7 C12,9 12,15 14,17 C17,20 22,18 22,12">
+   <about>Cztery stopnie przesuwników fazy z płynnym wymiataniem. Rezonans wzmacnia pasma między wcięciami, a filtr w pętli sprzężenia chroni bas przed dudnieniem. Mix 50% daje najgłębsze wcięcia.</about>
+   <dial name="Szybkość" unit="Hz" min="0.05" max="8" default="0.6" step="0.05" log="true"/>
+   <dial name="Głębokość" unit="%" min="0" max="100" default="80" step="1"/>
+   <dial name="Rezonans" unit="%" min="0" max="85" default="35" step="1"/>
+   <dial name="Mix" unit="%" min="0" max="100" default="50" step="1"/>
+  </effect>
+  <effect kind="13" name="Flanger" group="Modulacja" color="#A3A1EC" icon="M1,9 Q6,3 12,9 T23,9 M1,15 Q6,9 12,15 T23,15">
+   <about>Krótkie, modulowane opóźnienie tworzy przesuwający się filtr grzebieniowy. Dodatnie sprzężenie daje dźwięczny odrzutowiec, ujemne pusty, metaliczny charakter. Głośność pozostaje stała przy każdym ustawieniu sprzężenia.</about>
+   <dial name="Szybkość" unit="Hz" min="0.02" max="5" default="0.25" step="0.01" log="true"/>
+   <dial name="Głębokość" unit="%" min="0" max="100" default="70" step="1"/>
+   <dial name="Sprzężenie" unit="%" min="-95" max="95" default="55" step="1"/>
+   <dial name="Mix" unit="%" min="0" max="100" default="50" step="1"/>
+  </effect>
+  <effect kind="14" name="Lamp Vibe" group="Modulacja" color="#C6A1E4" icon="M12,3 C8,3 6,6 6,9 C6,12 8,13 9,15 L15,15 C16,13 18,12 18,9 C18,6 16,3 12,3 Z M9,18 L15,18 M10,21 L14,21">
+   <about>Cztery fotorezystorowe stopnie fazowe sterowane modelem żarówki. Lampa nagrzewa się szybciej, niż stygnie, dlatego pulsowanie jest asymetryczne i płynne. Mix 50% to tryb chorus, 100% to czyste vibrato.</about>
+   <dial name="Szybkość" unit="Hz" min="0.3" max="12" default="3.2" step="0.05" log="true"/>
+   <dial name="Intensywność" unit="%" min="0" max="100" default="75" step="1"/>
+   <dial name="Mix" unit="%" min="0" max="100" default="50" step="1"/>
+  </effect>
+  <effect kind="15" name="Plate Reverb" group="Pogłos" color="#EBA0BC" icon="M2,5 L22,5 M4,9 L20,9 M6,13 L18,13 M8,17 L16,17">
+   <about>Gęsty pogłos płytowy z modulowaną dyfuzją i podciętym dołem, który nie zamula akordów. Pre-delay oddziela atak od ogona. Po wyłączeniu ogon wybrzmiewa naturalnie, zamiast urwać się w pół.</about>
+   <dial name="Wybrzmiewanie" unit="s" min="0.4" max="12" default="2.2" step="0.1" log="true"/>
+   <dial name="Tłumienie" unit="%" min="0" max="100" default="35" step="1"/>
+   <dial name="Pre-delay" unit="ms" min="0" max="200" default="18" step="1"/>
+   <dial name="Ilość pogłosu" unit="%" min="0" max="100" default="22" step="1"/>
+  </effect>
+ </effects>
+ <menu order="0 1 11 2 10 3 4 5 6 12 13 14 7 8 9 15"/>
+ <banks>
+  <bank name="Melodie wokalu"/>
+  <bank name="Kosmos i ambient"/>
+  <bank name="Clean i groove"/>
+  <bank name="Blues i crunch"/>
+  <bank name="Metal i riffy"/>
+  <bank name="Indie i vintage"/>
+  <bank name="Fuzz i psychodelia"/>
+  <bank name="Funk i filtry"/>
+  <bank name="Klasyczne brzmienia"/>
+  <bank name="Pusty łańcuch"/>
+ </banks>
+ <tones>
+  <tone bank="Klasyczne brzmienia" name="British Crunch" master="-6">
+   <hint>Klasyczny rockowy crunch</hint>
+   <pedal kind="0" values="-54 120 -65"/>
+   <pedal kind="3" values="15 4700 -10"/>
+   <pedal kind="4" values="65 9800 0"/>
+   <pedal kind="9" values="1.3 54 12"/>
+  </tone>
+  <tone bank="Klasyczne brzmienia" name="Glass Chorus" master="-6">
+   <hint>Jasny clean z modulacją</hint>
+   <pedal kind="1" values="-22 2.5 3"/>
+   <pedal kind="3" values="1 7200 -5"/>
+   <pedal kind="4" values="40 12000 0"/>
+   <pedal kind="6" values="0.65 3.5 30"/>
+   <pedal kind="9" values="2.4 40 20"/>
+  </tone>
+  <tone bank="Klasyczne brzmienia" name="Iron Rhythm" master="-6">
+   <hint>Zwarty rytm metalowy</hint>
+   <pedal kind="0" values="-48 70 -72"/>
+   <pedal kind="2" values="6 5800 0"/>
+   <pedal kind="3" values="33 6900 -11"/>
+   <pedal kind="4" values="78 7800 0"/>
+   <pedal kind="5" values="2 -2 1"/>
+  </tone>
+  <tone bank="Klasyczne brzmienia" name="Midnight Lead" master="-6">
+   <hint>Lead z echem</hint>
+   <pedal kind="0" values="-54 120 -65"/>
+   <pedal kind="2" values="9 4900 -3"/>
+   <pedal kind="3" values="24 5300 -10"/>
+   <pedal kind="4" values="65 9800 0"/>
+   <pedal kind="8" values="380 33 24"/>
+   <pedal kind="9" values="2.5 48 18"/>
+  </tone>
+  <tone bank="Pusty łańcuch" name="Pusty łańcuch" master="-6">
+   <hint>Czysty sygnał wejściowy</hint>
+  </tone>
+  <tone bank="Melodie wokalu" name="Neon Vocal · Blinding Lights" master="-6">
+   <hint>The Weeknd / Blinding Lights. Jasny synthpopowy lead z krótkim echem. Graj melodię pojedynczymi nutami.</hint>
+   <pedal kind="1" values="-23 3.8 3"/>
+   <pedal kind="3" values="8 6800 -9"/>
+   <pedal kind="4" values="85 9200 0"/>
+   <pedal kind="5" values="-2 2.5 1"/>
+   <pedal kind="6" values="0.75 1.9 19"/>
+   <pedal kind="8" values="175 17 14"/>
+   <pedal kind="9" values="1.2 50 9"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Velvet Falsetto" master="-6">
+   <hint>Miękka, ciemniejsza barwa. Spróbuj przetwornika przy gryfie i delikatnego vibrato.</hint>
+   <pedal kind="1" values="-27 4.5 5"/>
+   <pedal kind="3" values="5 3100 -7"/>
+   <pedal kind="4" values="55 6500 0"/>
+   <pedal kind="5" values="1 2 -2"/>
+   <pedal kind="9" values="2.3 69 18"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Radio Double" master="-6">
+   <hint>Krótkie echo i szeroki chorus tworzą wrażenie drugiej ścieżki melodii.</hint>
+   <pedal kind="1" values="-20 2.8 2"/>
+   <pedal kind="3" values="5 6200 -8"/>
+   <pedal kind="4" values="65 9800 0"/>
+   <pedal kind="8" values="83 4 29"/>
+   <pedal kind="6" values="0.45 2.8 32"/>
+   <pedal kind="9" values="1 47 8"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Arena Voice" master="-6">
+   <hint>Śpiewny przester z wyraźnym środkiem do podciągnięć i dłuższych nut.</hint>
+   <pedal kind="2" values="11 3600 -4"/>
+   <pedal kind="3" values="18 4700 -12"/>
+   <pedal kind="4" values="74 7200 0"/>
+   <pedal kind="5" values="-1 3 -1"/>
+   <pedal kind="8" values="312 26 21"/>
+   <pedal kind="9" values="2.4 58 14"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Orbital Drift" master="-10">
+   <hint>Powolna modulacja i dwie linie echa. Zostaw miejsce między dźwiękami.</hint>
+   <pedal kind="1" values="-24 3 3"/>
+   <pedal kind="6" values="0.15 5 48"/>
+   <pedal kind="8" values="432 46 44"/>
+   <pedal kind="8" values="691 31 30"/>
+   <pedal kind="9" values="6.2 45 41"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Pulsar Steps" master="-9">
+   <hint>Rytmicznie pulsujący ogon. Uderz akord i pozwól mu wybrzmieć.</hint>
+   <pedal kind="3" values="6 5800 -7"/>
+   <pedal kind="4" values="65 9800 0"/>
+   <pedal kind="8" values="375 56 60"/>
+   <pedal kind="9" values="3.8 52 27"/>
+   <pedal kind="7" values="4 82"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Europa Ice" master="-9">
+   <hint>Jasne, rozstrojone odbicia. Wypróbuj flażolety i wysokie dwudźwięki.</hint>
+   <pedal kind="1" values="-22 3 3"/>
+   <pedal kind="5" values="-5 1 3"/>
+   <pedal kind="6" values="1.45 5.2 53"/>
+   <pedal kind="8" values="267 47 37"/>
+   <pedal kind="6" values="0.2 2.2 33"/>
+   <pedal kind="9" values="5.1 16 46"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Deep Space Swell" master="-10">
+   <hint>Długa, ciemna przestrzeń. Po uderzeniu struny rozkręć potencjometr głośności gitary.</hint>
+   <pedal kind="1" values="-29 5 4"/>
+   <pedal kind="5" values="2 -1 -4"/>
+   <pedal kind="6" values="0.1 7 49"/>
+   <pedal kind="8" values="850 64 58"/>
+   <pedal kind="9" values="8.3 71 72"/>
+  </tone>
+  <tone bank="Clean i groove" name="Linen &amp; Steel" master="0">
+   <hint>Do fingerstyle na PRS. Zagraj kciukiem bas, a palcami melodię. Lekka kompresja trzyma bas, a krótki pokój zostawia miejsce między strunami.</hint>
+   <pedal kind="1" values="-24 1.7 1.5"/>
+   <pedal kind="5" values="-1 0.5 1"/>
+   <pedal kind="4" values="38 11800 0"/>
+   <pedal kind="9" values="0.8 66 13"/>
+  </tone>
+  <tone bank="Clean i groove" name="Pocket Sixteen" master="-0.5">
+   <hint>Do tłumionych szesnastek. Zdejmij nacisk lewej ręki tuż po uderzeniu. Podcięty dół i szybka bramka skracają przerwy między akcentami.</hint>
+   <pedal kind="0" values="-55 44 -40"/>
+   <pedal kind="5" values="-3 -0.5 2"/>
+   <pedal kind="1" values="-22 3.2 2.5"/>
+   <pedal kind="3" values="1 8200 -5"/>
+   <pedal kind="4" values="95 11500 0"/>
+  </tone>
+  <tone bank="Clean i groove" name="Last Table" master="-2">
+   <hint>Ciepły jazz do akordów z septymą. Wybierz przetwornik przy gryfie. Łagodna góra chowa szelest kostki, a środek podtrzymuje głos prowadzący.</hint>
+   <pedal kind="3" values="3 3400 -7"/>
+   <pedal kind="4" values="52 4900 0"/>
+   <pedal kind="5" values="-1 2 -3"/>
+   <pedal kind="9" values="0.7 77 10"/>
+  </tone>
+  <tone bank="Clean i groove" name="Split-Coil Chime" master="0">
+   <hint>Jasne arpeggia do grania na rozłączonym humbuckerze lub obu przetwornikach. Wąska modulacja przed wzmacniaczem skleja struny, krótki refleks dodaje im głębi.</hint>
+   <pedal kind="1" values="-26 2.1 2"/>
+   <pedal kind="6" values="0.55 1.7 20"/>
+   <pedal kind="3" values="2 9200 -5"/>
+   <pedal kind="4" values="72 13500 0"/>
+   <pedal kind="8" values="119 11 13"/>
+  </tone>
+  <tone bank="Blues i crunch" name="Borderline Breakup" master="-3.5">
+   <hint>Steruj przesterem prawą ręką. Cichy dwudźwięk zostaje miękki, mocno zagrana tercja zaczyna chrypieć. Brak kompresora zostawia różnicę w ataku.</hint>
+   <pedal kind="3" values="9 5100 -7"/>
+   <pedal kind="4" values="57 8800 0"/>
+   <pedal kind="9" values="1.1 63 12"/>
+  </tone>
+  <tone bank="Blues i crunch" name="Copper Slide" master="-1.5">
+   <hint>Do slide’u i długich glissand. Drive podkreśla środek, kompresor za kolumną wyrównuje końcówkę nuty, a pojedyncze odbicie odsuwa ją od słuchacza.</hint>
+   <pedal kind="2" values="11 3100 -5"/>
+   <pedal kind="3" values="7 4300 -8"/>
+   <pedal kind="4" values="80 7000 0"/>
+   <pedal kind="1" values="-23 2.8 2"/>
+   <pedal kind="8" values="122 9 19"/>
+  </tone>
+  <tone bank="Blues i crunch" name="Dust Bowl Trem" master="-4.5">
+   <hint>Powolny puls do bluesa w 6/8. Tremolo przed przesterem zmienia także ziarnistość dźwięku. Przytrzymaj dwudźwięk i pozwól mu przejść przez kilka cykli.</hint>
+   <pedal kind="7" values="2.8 61"/>
+   <pedal kind="3" values="14 4200 -8"/>
+   <pedal kind="4" values="65 7100 0"/>
+   <pedal kind="9" values="1.6 59 21"/>
+  </tone>
+  <tone bank="Blues i crunch" name="Garage Broadcast" master="-9.5">
+   <hint>Wąskie, szorstkie brzmienie do riffu na jednej lub dwóch strunach. Dół jest cięty przed przesterem, a mocny środek wyciąga gitarę do przodu.</hint>
+   <pedal kind="5" values="-8 4 -2"/>
+   <pedal kind="2" values="30 2700 -9"/>
+   <pedal kind="3" values="8 3900 -10"/>
+   <pedal kind="4" values="160 4100 1"/>
+   <pedal kind="8" values="57 0 12"/>
+  </tone>
+  <tone bank="Metal i riffy" name="Gallop ’84" master="-5.5">
+   <hint>Do galopu w stylu Iron Maiden. Włącz mostkowy humbucker w Jacksonie i tłum niskie E tuż przy mostku. Podbity środek oddziela trzy uderzenia galopu.</hint>
+   <pedal kind="0" values="-50 72 -62"/>
+   <pedal kind="5" values="-2.5 2 1"/>
+   <pedal kind="2" values="4 5100 -2"/>
+   <pedal kind="3" values="22 5700 -11"/>
+   <pedal kind="4" values="82 8500 0"/>
+   <pedal kind="9" values="0.6 68 6"/>
+  </tone>
+  <tone bank="Metal i riffy" name="Bay Downstroke" master="-5">
+   <hint>Szybki downpicking kostką. Boost przed wzmacniaczem usztywnia atak, lekkie wycięcie środka za kolumną otwiera akordy. Suchy tor ułatwia równe pauzy.</hint>
+   <pedal kind="0" values="-47 53 -72"/>
+   <pedal kind="2" values="3 6500 1"/>
+   <pedal kind="3" values="27 6800 -12"/>
+   <pedal kind="4" values="88 7850 0"/>
+   <pedal kind="5" values="1.5 -3 1"/>
+  </tone>
+  <tone bank="Metal i riffy" name="Low String Brake" master="-8">
+   <hint>Do stop–startów w drop D. Bas jest mocno odjęty przed gainem, a część wraca za kolumną. Krótka bramka wymaga zdecydowanego tłumienia obu rąk.</hint>
+   <pedal kind="0" values="-42 32 -78"/>
+   <pedal kind="5" values="-7 1.5 2"/>
+   <pedal kind="3" values="32 5200 -12"/>
+   <pedal kind="4" values="92 6900 0"/>
+   <pedal kind="5" values="3 1 -1.5"/>
+  </tone>
+  <tone bank="Metal i riffy" name="Doom Lantern" master="-11">
+   <hint>Wolne power chordy i jednostrunowe drony. Ciemny drive, nisko ustawiona kolumna i dłuższy pokój pozwalają kolejnemu akordowi wejść w ogon poprzedniego.</hint>
+   <pedal kind="2" values="23 2250 -5"/>
+   <pedal kind="3" values="18 3200 -10"/>
+   <pedal kind="4" values="40 5400 0"/>
+   <pedal kind="5" values="3 0 -1.5"/>
+   <pedal kind="9" values="2.9 78 32"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Amber Legato" master="-3.5">
+   <hint>Do melodii granej hammer-onami i pull-offami. Kompresja za przesterem wyrównuje słabsze nuty. Sięgnij po przetwornik przy gryfie i szerokie vibrato na końcu frazy.</hint>
+   <pedal kind="2" values="9 3600 -4"/>
+   <pedal kind="3" values="13 4400 -9"/>
+   <pedal kind="4" values="66 7300 0"/>
+   <pedal kind="1" values="-22 3 2.5"/>
+   <pedal kind="8" values="287 17 14"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Unison Glass" master="-0.5">
+   <hint>Graj melodię w oktawach na dwóch strunach. Czysty środek i płytki chorus zachowują oba głosy. Wytłum struny pomiędzy nimi, żeby akcent pozostał czytelny.</hint>
+   <pedal kind="1" values="-22 2.4 2"/>
+   <pedal kind="3" values="2 6400 -5"/>
+   <pedal kind="4" values="86 10000 0"/>
+   <pedal kind="5" values="-2 2 -0.5"/>
+   <pedal kind="6" values="0.35 1.3 17"/>
+   <pedal kind="9" values="1.5 45 14"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Neon Afterglow" master="-1">
+   <hint>Do nocnego synthpopu. Lekki przester podtrzymuje górne nuty, chorus poszerza lead, a subtelne tremolo porusza wybrzmienie. Spróbuj krótkich fraz z podciągnięciem.</hint>
+   <pedal kind="2" values="7 4900 -6"/>
+   <pedal kind="3" values="8 6200 -5.5"/>
+   <pedal kind="4" values="98 8800 0"/>
+   <pedal kind="6" values="0.8 3.1 32"/>
+   <pedal kind="7" values="5.2 14"/>
+   <pedal kind="8" values="228 21 18"/>
+  </tone>
+  <tone bank="Melodie wokalu" name="Answering Voice" master="-5">
+   <hint>Graj krótkie pytania i zostaw pół sekundy ciszy na odpowiedź echa. Ciepła, bliska nuta na przodzie i ciemniejące powtórzenia nadają się do wolnych melodii.</hint>
+   <pedal kind="1" values="-25 3.3 3"/>
+   <pedal kind="3" values="7 3500 -7"/>
+   <pedal kind="4" values="65 6200 0"/>
+   <pedal kind="5" values="-2 2.5 -1"/>
+   <pedal kind="8" values="500 37 43"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Parallax 3:2" master="-2">
+   <hint>Dwa echa, 320 i 480 ms, przeplatają się po pojedynczym uderzeniu. Zagraj jedną nutę i odczekaj. Krótki pogłos zostawia rytm odbić na pierwszym planie.</hint>
+   <pedal kind="5" values="-3 0 1.5"/>
+   <pedal kind="8" values="320 36 47"/>
+   <pedal kind="8" values="480 29 35"/>
+   <pedal kind="6" values="0.25 2.2 18"/>
+   <pedal kind="9" values="1.7 47 13"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Gravity Well" master="-7">
+   <hint>Pogłos przed overdrive’em sprawia, że wybrzmienie akordu wchodzi w przester. Dodawaj pojedyncze niskie nuty i pozwól ogonowi ponownie otworzyć się po ataku.</hint>
+   <pedal kind="9" values="5.8 53 65"/>
+   <pedal kind="2" values="16 2750 -7"/>
+   <pedal kind="4" values="74 6500 0"/>
+   <pedal kind="6" values="0.15 4.4 24"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Tidal Relay" master="-0.5">
+   <hint>Powolne tremolo moduluje dźwięk przed echem. Kolejne odbicia pamiętają wcześniejszy akcent. Przytrzymaj akord na środkowych strunach przez kilka sekund.</hint>
+   <pedal kind="1" values="-24 2.3 2"/>
+   <pedal kind="7" values="0.8 83"/>
+   <pedal kind="8" values="620 48 57"/>
+   <pedal kind="9" values="3.4 67 30"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Lunar Harmonics" master="-3">
+   <hint>Do flażoletów nad XII i VII progiem. Chorus z dużym udziałem sygnału modulowanego lekko kołysze wysokością tonu, a jasny pogłos rozciąga pojedynczy flażolet w stereo.</hint>
+   <pedal kind="1" values="-31 3.6 5"/>
+   <pedal kind="5" values="-6 0 3"/>
+   <pedal kind="6" values="0.3 4.7 76"/>
+   <pedal kind="9" values="6.7 25 61"/>
+  </tone>
+  <tone bank="Indie i vintage" name="Sunroom Slap" master="-2">
+   <hint>Do rockabilly i naprzemiennego basu. Jedno odbicie po 94 ms dubluje atak, a mała kompresja pilnuje skoków głośności przy mocnym szarpnięciu struny.</hint>
+   <pedal kind="1" values="-18 2.2 1"/>
+   <pedal kind="3" values="5 7100 -7"/>
+   <pedal kind="4" values="74 10200 0"/>
+   <pedal kind="8" values="94 0 37"/>
+  </tone>
+  <tone bank="Indie i vintage" name="Dotted Wire" master="0">
+   <hint>Do ósemek przy 120 BPM. Echo 375 ms wpada między uderzenia kostki. Graj proste trójdźwięki wysoko na gryfie i posłuchaj, jak powstaje drugi rytm.</hint>
+   <pedal kind="1" values="-22 2 1.5"/>
+   <pedal kind="3" values="3 7600 -6"/>
+   <pedal kind="4" values="100 10800 0"/>
+   <pedal kind="8" values="375 34 53"/>
+   <pedal kind="6" values="0.25 1.3 15"/>
+  </tone>
+  <tone bank="Indie i vintage" name="Cassette Double" master="-0.5">
+   <hint>Miękkie indie do akordów na dwóch lub trzech strunach. Krótkie odbicie 27 ms pogrubia ślad, wolna modulacja przed przesterem lekko rozstraja jego krawędzie.</hint>
+   <pedal kind="6" values="0.4 3.4 45"/>
+   <pedal kind="8" values="27 0 33"/>
+   <pedal kind="2" values="6 2800 -3"/>
+   <pedal kind="4" values="82 6300 0"/>
+   <pedal kind="5" values="0 1.5 -2"/>
+  </tone>
+  <tone bank="Indie i vintage" name="Canyon Twang" master="-1.5">
+   <hint>Do niskiej melodii z pustymi strunami. Spróbuj mostkowego przetwornika i mocnego ataku. Szybsze tremolo porusza jednocześnie suchą gitarę i krótkie echo.</hint>
+   <pedal kind="3" values="4 8600 -6"/>
+   <pedal kind="4" values="53 12000 0"/>
+   <pedal kind="8" values="163 15 25"/>
+   <pedal kind="7" values="4.8 39"/>
+   <pedal kind="9" values="2.2 36 25"/>
+  </tone>
+  <tone bank="Fuzz i psychodelia" name="Lamp Smoke" master="-2">
+   <hint>Psychodeliczny lead z pulsującą lampą przed fuzzem. Graj podciągnięcia na strunach G i H i pozwól nucie płynąć razem z pulsowaniem.</hint>
+   <pedal kind="14" values="2.6 80 50"/>
+   <pedal kind="10" values="58 40 2 -3"/>
+   <pedal kind="4" values="70 6800 0"/>
+   <pedal kind="15" values="2.6 45 25 20"/>
+  </tone>
+  <tone bank="Fuzz i psychodelia" name="Velvet Sustain" master="-2">
+   <hint>Śpiewny, długi sustain do solówek. Podniesiony środek nie ginie w miksie. Ścisz gitarę o jedną trzecią, a fuzz zrobi się bardziej szklisty.</hint>
+   <pedal kind="0" values="-58 150 -60"/>
+   <pedal kind="10" values="74 36 5 -4"/>
+   <pedal kind="4" values="80 6600 0"/>
+   <pedal kind="8" values="420 28 18"/>
+   <pedal kind="9" values="1.8 55 12"/>
+  </tone>
+  <tone bank="Fuzz i psychodelia" name="Wall of Static" master="-4.5">
+   <hint>Ściana fuzzu do shoegaze. Uderzaj szerokie akordy z pustymi strunami i trzymaj je, aż płyta i powolny flanger zaczną je przesuwać.</hint>
+   <pedal kind="10" values="100 28 -6 -2"/>
+   <pedal kind="4" values="60 6200 0"/>
+   <pedal kind="13" values="0.08 60 40 35"/>
+   <pedal kind="15" values="5.5 40 30 38"/>
+  </tone>
+  <tone bank="Fuzz i psychodelia" name="Garage Sputter" master="0">
+   <hint>Lżejszy, jasny fuzz do garażowych riffów. Mocne kostkowanie daje chrypę, delikatne zostaje prawie czyste. Krótkie odbicie dodaje szorstkiego slapbacku.</hint>
+   <pedal kind="10" values="35 70 3 -3"/>
+   <pedal kind="4" values="110 7600 0"/>
+   <pedal kind="8" values="110 8 22"/>
+  </tone>
+  <tone bank="Funk i filtry" name="Quack Sixteen" master="-1.5">
+   <hint>Funkowe szesnastki. Graj akordy nonowe na wysokich strunach i akcentuj co drugą ósemkę: filtr otwiera się szeroko tylko przy mocnych uderzeniach.</hint>
+   <pedal kind="1" values="-24 4 4"/>
+   <pedal kind="11" values="22 300 62 20"/>
+   <pedal kind="3" values="3 7600 -6"/>
+   <pedal kind="4" values="80 10500 0"/>
+  </tone>
+  <tone bank="Funk i filtry" name="Talking Lead" master="-10.5">
+   <hint>Nosowe wah przed przesterem. Graj pojedyncze nuty z wyraźnym atakiem i wibracją, a filtr zaśpiewa samogłoskami.</hint>
+   <pedal kind="11" values="16 420 80 85"/>
+   <pedal kind="2" values="10 4200 -3"/>
+   <pedal kind="3" values="12 5200 -9"/>
+   <pedal kind="4" values="75 8200 0"/>
+   <pedal kind="8" values="300 22 16"/>
+  </tone>
+  <tone bank="Funk i filtry" name="Low Envelope" master="-1.5">
+   <hint>Filtr do jednostrunowych linii basowych na strunach E i A. Ciche dźwięki zostają ciemne, a każdy akcent otwiera mięsiste „uau”.</hint>
+   <pedal kind="11" values="24 160 48 10"/>
+   <pedal kind="3" values="4 6000 -6"/>
+   <pedal kind="4" values="70 8000 0"/>
+  </tone>
+  <tone bank="Funk i filtry" name="Glass Phase" master="0">
+   <hint>Clean z wolnym phaserem do akordów z pustymi strunami i rytmicznych arpeggiów. Jeden przebieg phasera trwa mniej więcej dwa takty w średnim tempie.</hint>
+   <pedal kind="1" values="-24 2.6 2.5"/>
+   <pedal kind="12" values="0.45 75 25 50"/>
+   <pedal kind="3" values="2 8200 -5"/>
+   <pedal kind="4" values="78 11500 0"/>
+   <pedal kind="15" values="1.6 40 12 14"/>
+  </tone>
+  <tone bank="Kosmos i ambient" name="Halo Plate" master="-0.5">
+   <hint>Ogromna, jasna płyta z odsuniętym ogonem. Zagraj pojedynczy dźwięk lub flażolet i pozwól mu wybrzmieć do końca. Pre-delay zostawia czysty atak.</hint>
+   <pedal kind="1" values="-28 3 3"/>
+   <pedal kind="3" values="1 7800 -5"/>
+   <pedal kind="4" values="60 12000 0"/>
+   <pedal kind="8" values="520 38 24"/>
+   <pedal kind="15" values="7.5 30 45 40"/>
+  </tone>
+  <tone bank="Metal i riffy" name="Jet Stream" master="-12">
+   <hint>Flangowany riff w duchu hard rocka końca lat 70. Graj power chordy na dwóch najniższych strunach. Jeden przebieg flangera trwa około ośmiu sekund.</hint>
+   <pedal kind="0" values="-50 80 -65"/>
+   <pedal kind="3" values="26 6200 -11"/>
+   <pedal kind="4" values="82 8000 0"/>
+   <pedal kind="13" values="0.12 80 65 50"/>
+  </tone>
+  <tone bank="Blues i crunch" name="Orange Swirl" master="-6">
+   <hint>Phaser przed crunchem, jak na rockowych płytach z przełomu lat 70. i 80. Szybkie riffy na strunach D i G zyskują ruch bez utraty ataku.</hint>
+   <pedal kind="12" values="0.55 85 18 50"/>
+   <pedal kind="3" values="16 5400 -10"/>
+   <pedal kind="4" values="70 7800 0"/>
+   <pedal kind="9" values="1.2 55 10"/>
+  </tone>
+  <tone bank="Clean i groove" name="Liquid Chords" master="-0.5">
+   <hint>Lampowe falowanie do soulowych akordów i dwudźwięków. Zagraj kciukiem bas, a palcami tercje na strunach G i H.</hint>
+   <pedal kind="14" values="4.4 60 50"/>
+   <pedal kind="3" values="2 7400 -5"/>
+   <pedal kind="4" values="70 11000 0"/>
+   <pedal kind="9" values="1.4 52 12"/>
+  </tone>
+ </tones>
+</catalog>

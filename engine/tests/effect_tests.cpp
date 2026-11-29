@@ -1,6 +1,6 @@
 // Objective checks for the Copperline 2.0 effects. Portable: builds with MSVC
 // on Windows and with clang elsewhere (no ASIO or Windows headers).
-#include "../src/dsp.hpp"
+#include "../dsp.hpp"
 #include <chrono>
 #include <complex>
 #include <cstdio>

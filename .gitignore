@@ -1,1 +1,7 @@
-/Source/out/
+# Build output
+/windows/out/
+/macos/.build/
+/dist/
+
+# macOS
+.DS_Store

@@ -22,25 +22,26 @@ try {
     $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     $refs = @('WindowsBase','PresentationCore','PresentationFramework','System.Xaml','System.Xml.Linq','System.Xml','System.Core','System','mscorlib') | ForEach-Object { '/reference:'+(Join-Path $sdk ($_+'.dll')) }
     $views = @('Main','Theme','AudioSettings','PresetPicker') | ForEach-Object { '/resource:..\src\'+$_+'.xaml,Copperline.'+$_+'.xaml' }
+    $catalog = '/resource:..\..\shared\catalog.xml,Copperline.catalog.xml'
     $modelSources=@('..\src\Model.cs','..\src\FactoryPresets.cs')
-    & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:winexe /codepage:65001 /out:Copperline.exe /win32icon:..\src\Copperline.ico /win32manifest:..\src\app.manifest @views @refs @modelSources '..\src\App.cs' '..\src\DialControl.cs'
+    & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:winexe /codepage:65001 /out:Copperline.exe /win32icon:..\src\Copperline.ico /win32manifest:..\src\app.manifest @views $catalog @refs @modelSources '..\src\App.cs' '..\src\DialControl.cs'
     if ($LASTEXITCODE) { throw 'WPF application build failed.' }
     if ($Tests) {
         & cl @argsCPP '..\tests\audio_tests.cpp' ole32.lib user32.lib /Fe:AudioTests.exe
         if ($LASTEXITCODE) { throw 'Audio test build failed.' }
         & .\AudioTests.exe
         if ($LASTEXITCODE) { throw 'Audio tests failed.' }
-        & cl @argsCPP '..\tests\effect_tests.cpp' /Fe:EffectTests.exe
+        & cl @argsCPP '..\..\engine\tests\effect_tests.cpp' /Fe:EffectTests.exe
         if ($LASTEXITCODE) { throw 'Effect test build failed.' }
         & .\EffectTests.exe
         if ($LASTEXITCODE) { throw 'Effect quality tests failed.' }
-        & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:exe /codepage:65001 /out:ModelTests.exe @refs @modelSources '..\tests\ModelTests.cs'
+        & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:exe /codepage:65001 /out:ModelTests.exe $catalog @refs @modelSources '..\tests\ModelTests.cs'
         if ($LASTEXITCODE) { throw 'Model test build failed.' }
         & .\ModelTests.exe
         if ($LASTEXITCODE) { throw 'Model tests failed.' }
         & .\ModelTests.exe --export-tones factory-tones.txt
         if ($LASTEXITCODE) { throw 'Factory catalog export failed.' }
-        & cl @argsCPP '..\tests\tone_probe.cpp' /Fe:ToneProbe.exe
+        & cl @argsCPP '..\..\engine\tests\tone_probe.cpp' /Fe:ToneProbe.exe
         if ($LASTEXITCODE) { throw 'Factory render test build failed.' }
         & .\ToneProbe.exe factory-tones.txt factory-levels.csv
         if ($LASTEXITCODE) { throw 'Factory render check failed.' }

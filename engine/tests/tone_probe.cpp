@@ -1,4 +1,4 @@
-#include "../src/dsp.hpp"
+#include "../dsp.hpp"
 #include <fstream>
 #include <iomanip>
 #include <iostream>

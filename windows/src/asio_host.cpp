@@ -5,7 +5,7 @@
 #include <objbase.h>
 #include <cstring>
 #include <string>
-#include "dsp.hpp"
+#include "../../engine/dsp.hpp"
 #include "windows_output.hpp"
 
 // Binary interface of the Windows x64 ASIO driver. No SDK or redistributable
