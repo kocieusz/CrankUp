@@ -1,0 +1,98 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Copperline · Guitar Effects" Width="1120" Height="800" MinWidth="765" MinHeight="560" Background="{StaticResource Canvas}"
+ Foreground="{StaticResource Ink}" FontFamily="Segoe UI" FontSize="13" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Background="#182024" Padding="24,12">
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Border Width="36" Height="36" Background="#F1A777" CornerRadius="10"><Viewbox Margin="7"><Path Stroke="#271F1B" StrokeThickness="2.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1,12 L5,12 8,4 11,20 15,6 18,14 22,14"/></Viewbox></Border>
+     <TextBlock Text="Copperline" FontSize="23" FontWeight="SemiBold" Margin="8,0,0,0"/>
+    </StackPanel>
+    <StackPanel Grid.Column="1" Orientation="Horizontal">
+     <ToggleButton Name="Share" Content="Dźwięk dla widzów" Margin="0,0,8,0" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Dźwięk dla widzów" Foreground="{StaticResource Ink}">
+      <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+       <Border Name="Frame" BorderThickness="1" BorderBrush="{StaticResource Line}" CornerRadius="8" Background="#232D31" Padding="12,6">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+         <Border Name="Track" Width="26" Height="14" CornerRadius="7" Background="#58656A" Margin="0,0,8,0">
+          <Ellipse Name="Thumb" Width="10" Height="10" Margin="2,0" HorizontalAlignment="Left" Fill="#E3E9E7"/>
+         </Border>
+         <ContentPresenter VerticalAlignment="Center"/>
+        </StackPanel>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#A1B1B2"/></Trigger>
+        <Trigger Property="IsChecked" Value="True"><Setter TargetName="Track" Property="Background" Value="#94D7B7"/><Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/><Setter TargetName="Thumb" Property="Fill" Value="#17382C"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Frame" Property="BorderBrush" Value="#F1A777"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate></ToggleButton.Template>
+     </ToggleButton>
+     <Button Name="Device" Content="Ustawienia audio" Margin="0,0,8,0"/>
+     <Button Name="Play" Style="{StaticResource Primary}" MinWidth="144" AutomationProperties.Name="Włącz lub zatrzymaj odsłuch" Content="▶   Włącz odsłuch"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+  <Border x:Name="PresetPanel" Grid.Row="1" Margin="24,16,24,0" CornerRadius="12" ClipToBounds="True" BorderThickness="1" BorderBrush="#715446">
+   <Border.Background><LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#46352F" Offset="0"/><GradientStop Color="#302D2B" Offset=".6"/><GradientStop Color="#25292B" Offset="1"/></LinearGradientBrush></Border.Background>
+   <Grid>
+    <Viewbox Stretch="Fill" HorizontalAlignment="Right" Width="320" Height="76" Opacity=".16" IsHitTestVisible="False" ClipToBounds="True">
+     <Canvas Width="320" Height="100"><Path Stroke="#D09B76" StrokeThickness="1" Data="M0,100 C60,66 87,108 139,66 S219,15 320,21 M0,92 C57,59 87,102 137,60 S219,7 320,15 M0,84 C54,52 85,95 135,54 S218,0 320,9 M0,76 C51,45 84,88 133,48 S217,-7 320,3 M0,68 C50,39 82,81 131,42 S216,-14 320,-3 M0,60 C49,32 81,74 129,36 S215,-21 320,-9 M0,108 C62,72 89,114 141,72 S220,22 320,27 M0,116 C65,78 91,120 143,78 S221,29 320,33"/></Canvas>
+    </Viewbox>
+    <Grid Margin="16,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <StackPanel VerticalAlignment="Center"><TextBlock Name="RigBank" Style="{StaticResource Caption}" Foreground="#DEBDA7" Text="Preset"/><TextBlock Name="RigName" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/></StackPanel>
+     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0"><Button Name="Presets" Content="Wybierz preset  ▾" Background="#413D38" BorderBrush="#756257"/>
+      <Button Name="Save" Content="Zapisz…" Margin="8,0,0,0"/></StackPanel>
+    </Grid>
+   </Grid>
+  </Border>
+  <Grid Grid.Row="2" Margin="24,16,24,0">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="0.86*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="1.14*"/></Grid.ColumnDefinitions>
+   <Border Name="RackPanel" Style="{StaticResource Card}" Padding="16">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+     <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center"><TextBlock Text="Łańcuch efektów" FontSize="19" FontWeight="SemiBold"/><TextBlock Name="Count" Style="{StaticResource Caption}"/></StackPanel>
+      <Button Grid.Column="1" Name="Add" Content="+  Dodaj efekt" VerticalAlignment="Center" Background="#263C32" Foreground="#C1E8CD" BorderBrush="#415B4C"/>
+     </Grid>
+     <Grid Grid.Row="1" Margin="0,16,0,8">
+      <ListBox Name="Chain" Background="Transparent" BorderThickness="0" Padding="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False" AutomationProperties.Name="Kolejność efektów"/>
+      <TextBlock Name="Empty" Text="Dodaj pierwszy efekt do łańcucha." Foreground="{StaticResource Dim}" Visibility="Collapsed" HorizontalAlignment="Center" IsHitTestVisible="False" TextWrapping="Wrap"/>
+     </Grid>
+     <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition Width="36"/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Button Name="Up" Content="↑" FontSize="17" Padding="0" ToolTip="Przesuń wcześniej (Alt+↑)" AutomationProperties.Name="Przesuń wcześniej"/>
+      <Button Grid.Column="2" Name="Down" Content="↓" FontSize="17" Padding="0" ToolTip="Przesuń później (Alt+↓)" AutomationProperties.Name="Przesuń później"/>
+      <Button Grid.Column="4" Name="Copy" Content="Powiel" Padding="4"/><Button Grid.Column="6" Name="Remove" Content="Usuń" Padding="4"/>
+     </Grid>
+    </Grid>
+   </Border>
+   <Border Name="EditPanel" Grid.Column="2" Style="{StaticResource Card}">
+    <ScrollViewer Name="EditScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="16">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+       <StackPanel><TextBlock Name="EffectGroup" Text="Edycja efektu" Style="{StaticResource Caption}"/>
+        <TextBlock Name="EffectTitle" FontSize="25" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/></StackPanel>
+       <Button Grid.Column="1" Name="OnOff" VerticalAlignment="Center" Margin="8,0,0,0" AutomationProperties.Name="Włącz lub wyłącz wybrany efekt"/>
+      </Grid>
+      <Border Name="Faceplate" Margin="0,16,0,0" CornerRadius="10" BorderThickness="1" BorderBrush="#7E694F">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#E7D1AF"/><GradientStop Color="#BCA47F" Offset="1"/></LinearGradientBrush></Border.Background>
+       <Grid>
+        <Border IsHitTestVisible="False" CornerRadius="9" Opacity=".16"><Border.Background><DrawingBrush TileMode="Tile" Viewport="0,0,6,6" ViewportUnits="Absolute" Viewbox="0,0,6,6" ViewboxUnits="Absolute"><DrawingBrush.Drawing><GeometryDrawing Brush="#63503D" Geometry="M0,0 L1,0 1,1 0,1 Z"/></DrawingBrush.Drawing></DrawingBrush></Border.Background></Border>
+        <UniformGrid Name="Dials" Rows="1" Margin="12,16"/>
+       </Grid>
+      </Border>
+      <TextBlock Name="Description" Foreground="{StaticResource Dim}" TextWrapping="Wrap" LineHeight="19" Margin="0,16,0,0"/>
+      <StackPanel Name="Editor"/>
+     </StackPanel>
+    </ScrollViewer>
+   </Border>
+  </Grid>
+  <Grid Grid.Row="3" Margin="24,16,24,12"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <Border Style="{StaticResource Card}" Padding="16,8"><Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel VerticalAlignment="Center"><DockPanel><TextBlock Text="Wejście" Style="{StaticResource Caption}"/><TextBlock Name="InDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="InMeter" Margin="0,8,0,4" AutomationProperties.Name="Poziom wejścia"/></StackPanel>
+    <StackPanel Grid.Column="2" VerticalAlignment="Center"><DockPanel><TextBlock Text="Wyjście" Style="{StaticResource Caption}"/><TextBlock Name="OutDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="OutMeter" Margin="0,8,0,4" AutomationProperties.Name="Poziom wyjścia"/></StackPanel>
+    <StackPanel Grid.Column="4" VerticalAlignment="Center"><DockPanel><TextBlock Text="Master" Style="{StaticResource Caption}"/><TextBlock Name="VolumeLabel" Style="{StaticResource Readout}"/></DockPanel><Slider Name="Volume" Height="20" Minimum="-60" Maximum="6" TickFrequency=".5" IsSnapToTickEnabled="True" AutomationProperties.Name="Głośność wyjściowa"/></StackPanel>
+    <Button Grid.Column="6" Name="Bypass" VerticalAlignment="Center" Content="Bypass" MinWidth="80" ToolTip="Porównaj brzmienie łańcucha z czystą gitarą"/>
+   </Grid></Border>
+   <DockPanel Grid.Row="1" Margin="0,8,0,0"><Ellipse Name="StateLamp" Width="8" Height="8" Fill="#829096" Margin="0,0,8,0"/><TextBlock Name="Status" Foreground="{StaticResource Dim}" FontSize="12" TextWrapping="Wrap"/></DockPanel>
+  </Grid>
+ </Grid></Window>

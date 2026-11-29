@@ -1,0 +1,248 @@
+#pragma once
+#include "convolution.hpp"
+#include <atomic>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+#include <unordered_map>
+#include <xmmintrin.h>
+
+namespace copper {
+constexpr int maxPedals = 24, chunk = 32;
+enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room };
+struct Spec { int id, kind, enabled; float a,b,c; };
+struct Source { std::vector<float> ir; int rate, version; };
+inline float gain(float db) noexcept { return std::exp(db * .11512925465f); }
+inline float pole(float hz,float sr) noexcept { return 1.f-std::exp(float(-2*pi)*hz/sr); }
+inline float slew(float x,float& state,float k) noexcept { return state += k*(x-state); }
+inline float saturate(float x) noexcept {
+    x = std::clamp(x,-3.f,3.f);
+    float xx=x*x;
+    return x*(27+xx)/(27+9*xx);
+}
+struct HalfBand {
+    float h[15]{};
+    float tick(float x) noexcept {
+        for (int k=14;k>0;--k) h[k]=h[k-1];
+        h[0]=x;
+        return .00575846f*(h[2]+h[12])-.04872098f*(h[4]+h[10])
+             + .29296252f*(h[6]+h[8])+.5f*h[7];
+    }
+};
+struct Channel { float low=0,high=0,dc=0,pre=0,body=0; HalfBand up,down; };
+struct Ring {
+    std::vector<float> buf; int pos=0;
+    void init(int length) { buf.assign(std::max(length,4),0.f); pos=0; }
+    float oldest() const noexcept { return buf[pos]; }
+    float tap(float samples) const noexcept {
+        int whole=int(samples);
+        int i=pos-whole;
+        if (i<0) i+=int(buf.size());
+        int prev=i==0 ? int(buf.size())-1 : i-1;
+        return buf[i]+(samples-whole)*(buf[prev]-buf[i]);
+    }
+    void put(float x) noexcept { buf[pos]=x; if (++pos==int(buf.size())) pos=0; }
+    float diffuse(float x) noexcept {
+        float delayed=oldest(), y=delayed-.55f*x;
+        put(x+.55f*y); return y;
+    }
+};
+using Params = std::array<float,12>;
+inline Params prepare(const Spec& s,float sr) {
+    Params p{};
+    switch(s.kind) {
+    case Gate: p[0]=gain(s.a); p[1]=1-std::exp(-1/(s.b*.001f*sr)); p[2]=gain(s.c); break;
+    case Compressor: p[0]=gain(s.a); p[1]=1/s.b-1; p[2]=gain(s.c); break;
+    case Drive: case Amp: p[0]=gain(s.a); p[1]=pole(s.b,sr); p[2]=gain(s.c); break;
+    case Cab: p[0]=pole(s.a,sr); p[1]=pole(s.b,sr); p[2]=gain(s.c); break;
+    case Equalizer: p[0]=gain(s.a); p[1]=gain(s.b); p[2]=gain(s.c); break;
+    case Chorus: p[0]=s.a/sr; p[1]=s.b*.001f*sr; p[2]=s.c*.01f; break;
+    case Tremolo: p[0]=s.a/sr; p[1]=s.b*.01f; break;
+    case Delay: p[0]=s.a*.001f*sr; p[1]=s.b*.01f; p[2]=s.c*.01f; break;
+    case Room: {
+        const float times[]={.0297f,.0371f,.0411f,.0437f};
+        for(int i=0;i<4;++i) p[i]=std::pow(.001f,times[i]/s.a);
+        p[4]=pole(11000.f*std::pow(.075f,s.b*.01f),sr); p[5]=s.c*.01f; break;
+    }}
+    return p;
+}
+inline float sinePhase(float phase) noexcept {
+    if (phase >= 1) phase -= 1;
+    float x=phase*2-1, y=4*x*(1-std::abs(x));
+    return y+.225f*(y*std::abs(y)-y);
+}
+class Pedal {
+    int type;
+    float sr, smooth, env=0, gated=0, phase=0, wet=0;
+    float attack,release, gateAttack,dcPole,loBand,hiBand,prePole,bodyPole,echoTone;
+    bool initialized=false;
+    Params p{};
+    Channel ch[2]{};
+    Ring lines[4], diffuser[4];
+    float damping[4]{};
+    std::unique_ptr<Kernel> kernel;
+    Convolver conv[2];
+    float distort(float x,Channel& st,bool amp) noexcept {
+        float hp=x-slew(x,st.pre,prePole);
+        auto shape=[&](float v) {
+            v*=p[0];
+            if (!amp) return saturate(v+.13f)-saturate(.13f);
+            float first=saturate(v+.19f)-saturate(.19f);
+            return saturate(1.75f*first+.07f)-saturate(.07f);
+        };
+        float even=st.up.tick(2*hp), odd=st.up.tick(0);
+        float out=st.down.tick(shape(even));
+        st.down.tick(shape(odd));
+        out-=slew(out,st.dc,dcPole);
+        float tone=slew(out,st.high,p[1]);
+        return (amp ? tone+.16f*slew(tone,st.body,bodyPole) : tone) * p[2];
+    }
+public:
+    Pedal(int kind,float sampleRate,const Source* source) : type(kind),sr(sampleRate) {
+        smooth=1-std::exp(-1/(.007f*sr)); attack=1-std::exp(-1/(.004f*sr));
+        release=1-std::exp(-1/(.090f*sr)); gateAttack=1-std::exp(-1/(.0012f*sr));
+        dcPole=pole(18,sr); loBand=pole(220,sr); hiBand=pole(2200,sr);
+        prePole=pole(kind==Amp ? 115.f:180.f,sr); bodyPole=pole(700,sr); echoTone=pole(4400,sr);
+        if(type==Delay || type==Chorus)
+            for (int k=0;k<2;++k) lines[k].init(int(sr*(type==Delay ? 1.25f : .05f))+4);
+        if(type==Room) {
+            const float time[]={.0297f,.0371f,.0411f,.0437f};
+            const float scatter[]={.0047f,.0017f,.0053f,.0023f};
+            for(int i=0;i<4;++i) { lines[i].init(int(sr*time[i])|1); diffuser[i].init(int(sr*scatter[i])|1); }
+        }
+        if(type==Cab) {
+            auto ir=source ? resampleIR(source->ir,source->rate,sr) : resampleIR(stockCabinet(),48000,sr);
+            kernel=std::make_unique<Kernel>(ir);
+            for(auto& c:conv) c=Convolver(kernel->tail.size());
+        }
+    }
+    void process(float* left,float* right,int n,const Params& target,bool enabled) noexcept {
+        if(!initialized) { p=target; wet=enabled?1.f:0.f; initialized=true; }
+        float k=1.f/(1.f+1.f/(smooth*n));
+        for(size_t j=0;j<p.size();++j) p[j]+=k*(target[j]-p[j]);
+        // Long effects keep their delay lines warm when bypassed.
+        if(!enabled && wet<.00001f && type!=Delay && type!=Room && type!=Chorus) {wet=0; return;}
+        for(int i=0;i<n;++i) {
+            float l=left[i],r=right[i], a=l,b=r;
+            switch(type) {
+            case Gate: {
+                float peak=std::max(std::abs(l),std::abs(r));
+                env=std::max(peak,env*(1-release));
+                float pass=env>=p[0] ? 1.f : p[2];
+                slew(pass,gated,pass>gated ? gateAttack : p[1]); a*=gated; b*=gated; break;
+            }
+            case Compressor: {
+                float peak=std::max(std::abs(l),std::abs(r));
+                slew(peak,env,peak>env ? attack : release);
+                float g=p[2]*(env>p[0] ? std::pow(env/p[0],p[1]) : 1.f); a*=g; b*=g; break;
+            }
+            case Drive: case Amp: a=distort(l,ch[0],type==Amp); b=distort(r,ch[1],type==Amp); break;
+            case Cab: {
+                auto cab=[&](float x,int j){float y=conv[j].tick(x,*kernel);
+                    y-=slew(y,ch[j].low,p[0]); return p[2]*slew(y,ch[j].high,p[1]);};
+                a=cab(l,0); b=cab(r,1); break;
+            }
+            case Equalizer: {
+                auto eq=[&](float x,Channel& c){ float low=slew(x,c.low,loBand), high=x-slew(x,c.high,hiBand);
+                    return low*p[0]+(x-low-high)*p[1]+high*p[2];};
+                a=eq(l,ch[0]); b=eq(r,ch[1]); break;
+            }
+            case Chorus: {
+                float base=.014f*sr;
+                float dl=lines[0].tap(base+p[1]*sinePhase(phase)), dr=lines[1].tap(base+p[1]*sinePhase(phase+.25f));
+                lines[0].put(l); lines[1].put(r); a=l+(dl-l)*p[2]; b=r+(dr-r)*p[2];
+                phase+=p[0]; if(phase>=1) phase-=1; break;
+            }
+            case Tremolo: {
+                float g=1-p[1]*(.5f+.5f*sinePhase(phase)); a*=g; b*=g;
+                phase+=p[0]; if(phase>=1) phase-=1; break;
+            }
+            case Delay: {
+                float dl=lines[0].tap(p[0]), dr=lines[1].tap(p[0]);
+                lines[0].put(l+p[1]*slew(dl,ch[0].high,echoTone)); lines[1].put(r+p[1]*slew(dr,ch[1].high,echoTone));
+                a=l+dl*p[2]; b=r+dr*p[2]; break;
+            }
+            case Room: {
+                float x=diffuser[1].diffuse(diffuser[0].diffuse(l));
+                float y=diffuser[3].diffuse(diffuser[2].diffuse(r));
+                float v[4]; for(int j=0;j<4;++j) v[j]=slew(lines[j].oldest(),damping[j],p[4])*p[j];
+                float u=v[0]+v[1],w=v[0]-v[1],m=v[2]+v[3],q=v[2]-v[3];
+                lines[0].put(.5f*(x+u+m)); lines[1].put(.5f*(y+w+q));
+                lines[2].put(.5f*(x+u-m)); lines[3].put(.5f*(-y+w-q));
+                a=l+p[5]*(v[0]+v[2]); b=r+p[5]*(v[1]-v[3]); break;
+            }}
+            slew(enabled?1.f:0.f,wet,smooth);
+            left[i]=l+wet*(a-l); right[i]=r+wet*(b-r);
+        }
+    }
+};
+struct Stage { int id,type,revision; bool enabled; Params params; std::shared_ptr<Pedal> pedal; };
+struct Graph { std::vector<Stage> chain; float input=1,output=.5f; bool bypass=false; unsigned topology=0; };
+struct Engine {
+    // Only the publisher owns back, only the callback owns front. The tagged
+    // middle slot transfers ownership without reclamation on the audio thread.
+    Graph graphs[3];
+    int front=0,back=2; std::atomic<int> middle{1};
+    std::vector<Stage> previous;
+    std::unordered_map<int,Source> impulses;
+    unsigned generation=0,heard=0;
+    float rate=48000,inLevel=1,outLevel=0,blend=1,transition=1,lastL=0,lastR=0,originL=0,originR=0;
+    float levelStep=1.f/240, transitionStep=1.f/144;
+    int revision=0;
+    void reset(float hz) {
+        rate=hz; previous.clear(); for(auto& g:graphs) g=Graph{};
+        front=0;back=2;middle.store(1); generation=heard=0;
+        outLevel=0;inLevel=blend=transition=1;lastL=lastR=0;
+        levelStep=1-std::exp(-1/(.005f*hz));transitionStep=1/(.003f*hz);
+    }
+    void setImpulse(int id,std::vector<float> ir,int hz) {
+        if(ir.empty()) impulses.erase(id); else impulses[id]={std::move(ir),hz,++revision};
+    }
+    void publish(const Spec* specs,int count,float inputDb,float outputDb,bool bypass) {
+        Graph g;
+        g.input=gain(inputDb);g.output=gain(outputDb);g.bypass=bypass;
+        bool changed=size_t(count)!=previous.size();
+        for(int i=0;i<count;++i) {
+            auto s=specs[i];auto it=impulses.find(s.id);
+            const Source* source=(it==impulses.end()?nullptr:&it->second);
+            int rev=source?source->version:0;
+            auto old=std::find_if(previous.begin(),previous.end(),[&](const Stage& x){
+                return x.id==s.id && x.type==s.kind && x.revision==rev;});
+            auto instance=old==previous.end()?std::make_shared<Pedal>(s.kind,rate,source):old->pedal;
+            g.chain.push_back({s.id,s.kind,rev,s.enabled!=0,prepare(s,rate),std::move(instance)});
+            if(!changed && previous[i].pedal!=g.chain.back().pedal) changed=true;
+        }
+        for(auto it=impulses.begin();it!=impulses.end();) {
+            bool used=std::any_of(g.chain.begin(),g.chain.end(),[&](auto& s){return s.id==it->first;});
+            if(!used) it=impulses.erase(it); else ++it;
+        }
+        g.topology=changed?++generation:generation;
+        previous=g.chain;graphs[back]=std::move(g);
+        back=middle.exchange(back|4,std::memory_order_acq_rel)&3;
+    }
+    void process(const float* input,float* l,float* r,int frames) noexcept {
+        if(middle.load(std::memory_order_acquire)&4) front=middle.exchange(front,std::memory_order_acq_rel)&3;
+        auto& g=graphs[front];
+        if(heard!=g.topology) {heard=g.topology;originL=lastL;originR=lastR;transition=0;}
+        for(int offset=0;offset<frames; offset+=chunk) {
+            int n=std::min(chunk,frames-offset);float clean[chunk];
+            for(int i=0;i<n;++i) {float v=input[offset+i]*slew(g.input,inLevel,levelStep);
+                clean[i]=l[offset+i]=r[offset+i]=v;}
+            for(auto& s:g.chain) s.pedal->process(l+offset,r+offset,n,s.params,s.enabled);
+            for(int i=0;i<n;++i) {
+                float mix=slew(g.bypass?0.f:1.f,blend,levelStep);
+                float volume=slew(g.output,outLevel,levelStep);
+                auto finish=[&](float x,float origin) {
+                    float y=(clean[i]+mix*(x-clean[i]))*volume;
+                    float a=std::abs(y);
+                    if(a>.9f) y=std::copysign(.9f+.099f*(1-1/(1+10*(a-.9f))),y);
+                    return origin+(y-origin)*transition;
+                };
+                transition=std::min(1.f,transition+transitionStep);
+                lastL=l[offset+i]=finish(l[offset+i],originL);
+                lastR=r[offset+i]=finish(r[offset+i],originR);
+            }
+        }
+    }
+};
+} // namespace copper
