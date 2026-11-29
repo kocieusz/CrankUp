@@ -4,7 +4,7 @@
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <!-- Top bar -->
-  <Border Height="58" Padding="28,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+  <Border Height="54" Padding="28,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Image Source="{StaticResource Logo}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
@@ -39,20 +39,20 @@
    </Grid>
   </Border>
 
-  <Grid Grid.Row="1" Margin="28,20,28,18">
+  <Grid Grid.Row="1" Margin="28,16,28,16">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <!-- Preset -->
    <Grid x:Name="PresetPanel"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel VerticalAlignment="Bottom"><TextBlock Name="RigBank" Style="{StaticResource Caption}" Text="PRESET"/>
-     <TextBlock Name="RigName" FontSize="34" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,2,0,0"/></StackPanel>
+     <TextBlock Name="RigName" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,1,0,0"/></StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,4">
      <Button Name="Presets" Content="Presety"/><Button Name="Save" Content="Zapisz…" Margin="6,0,0,0" Style="{StaticResource Quiet}"/></StackPanel>
    </Grid>
    <!-- Signal path: IN, modules, OUT -->
-   <Border Name="RackPanel" Grid.Row="1" Style="{StaticResource Card}" Margin="0,18,0,0">
+   <Border Name="RackPanel" Grid.Row="1" Style="{StaticResource Card}" Margin="0,14,0,0">
     <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <ScrollViewer Name="ChainScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Focusable="False">
-      <Grid Margin="20,18" HorizontalAlignment="Left">
+      <Grid Margin="20,14" HorizontalAlignment="Left">
        <Rectangle Height="2" Fill="{StaticResource Ink}" VerticalAlignment="Center" Margin="17,0"/>
        <StackPanel Orientation="Horizontal">
         <Grid Width="34" Height="34" VerticalAlignment="Center"><Ellipse Fill="{StaticResource Ink}"/><TextBlock Text="IN" FontFamily="{StaticResource Mono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Paper}" HorizontalAlignment="Center"/></Grid>
@@ -65,7 +65,7 @@
        </StackPanel>
       </Grid>
      </ScrollViewer>
-     <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Height="44" Padding="20,0">
+     <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Height="40" Padding="20,0">
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBlock Name="Count" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
        <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -79,11 +79,11 @@
     </Grid>
    </Border>
    <!-- Selected module -->
-   <Border Name="EditPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="0,18,0,0">
+   <Border Name="EditPanel" Grid.Row="2" Style="{StaticResource Card}" Margin="0,14,0,0">
     <Grid>
      <Grid Name="EditorBody"><Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition Width="1"/><ColumnDefinition/></Grid.ColumnDefinitions>
       <ScrollViewer Name="EditScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-       <StackPanel Margin="24,22,20,20">
+       <StackPanel Margin="24,18,20,18">
         <StackPanel Orientation="Horizontal">
          <Border Name="EffectSwatch" Width="46" Height="46" CornerRadius="12" Background="{StaticResource Well}">
           <Path Name="EffectGlyph" Stroke="{StaticResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Margin="11"/></Border>
@@ -107,7 +107,7 @@
   </Grid>
 
   <!-- Levels, master, status and bypass -->
-  <Border Grid.Row="2" Height="70" Padding="28,0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+  <Border Grid.Row="2" Height="64" Padding="28,0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
    <Grid VerticalAlignment="Center">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="110" MaxWidth="190"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*" MinWidth="110" MaxWidth="190"/><ColumnDefinition Width="24"/>
      <ColumnDefinition Width="*" MinWidth="140" MaxWidth="210"/><ColumnDefinition Width="20"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -115,10 +115,10 @@
     <StackPanel Grid.Column="2"><DockPanel><TextBlock Text="WYJŚCIE" Style="{StaticResource Caption}"/><TextBlock Name="OutDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="OutMeter" Margin="0,7,0,0" AutomationProperties.Name="Poziom wyjścia"/></StackPanel>
     <StackPanel Grid.Column="4"><DockPanel><TextBlock Text="MASTER" Style="{StaticResource Caption}"/><TextBlock Name="VolumeLabel" Style="{StaticResource Readout}"/></DockPanel>
      <Slider Name="Volume" Margin="0,2,0,0" Minimum="-60" Maximum="6" TickFrequency=".5" IsSnapToTickEnabled="True" AutomationProperties.Name="Głośność wyjściowa"/></StackPanel>
-    <DockPanel Grid.Column="6" VerticalAlignment="Center">
-     <Ellipse Name="StateLamp" Width="8" Height="8" Fill="{StaticResource Ink3}" Margin="0,0,8,0" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-     <TextBlock Name="Status" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Ink3}" TextWrapping="Wrap" TextAlignment="Right" MaxHeight="44"/>
-    </DockPanel>
+    <Grid Grid.Column="6" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Ellipse Name="StateLamp" Width="8" Height="8" Fill="{StaticResource Ink3}" Margin="0,4,8,0" VerticalAlignment="Top"/>
+     <TextBlock Grid.Column="1" Name="Status" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Ink3}" TextWrapping="Wrap" MaxHeight="44" TextTrimming="CharacterEllipsis"/>
+    </Grid>
     <Button Grid.Column="8" Name="Bypass" Content="Bypass" MinWidth="92" ToolTip="Porównaj brzmienie łańcucha z czystą gitarą"/>
    </Grid>
   </Border>

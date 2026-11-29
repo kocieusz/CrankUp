@@ -306,7 +306,7 @@ class App {
     void Save(){var d=new SaveFileDialog{Filter="Preset Copperline (*.copper)|*.copper",DefaultExt=".copper",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
         if(d.ShowDialog(win)!=true)return;string old=rig.Name;rig.Name=Path.GetFileNameWithoutExtension(d.FileName);
         try{rig.Write(d.FileName);}catch{rig.Name=old;throw;}dirty=false;Title();}
-    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass aktywny":"Bypass";button.Style=bypass?(Style)win.FindResource("InkButton"):null;}
+    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass aktywny":"Bypass";if(bypass)button.Style=(Style)win.FindResource("InkButton");else button.ClearValue(FrameworkElement.StyleProperty);}
     void ShowSharing(){
         var button=Get<ToggleButton>("Share");bool automatic=endpoint.Length>0;
         button.IsEnabled=!automatic;button.IsChecked=automatic||shareRequested;
@@ -479,9 +479,9 @@ class App {
         win.UpdateLayout();
         var root=(FrameworkElement)win.Content;var rack=Get<Border>("RackPanel");var editor=Get<Border>("EditPanel");
         var a=rack.TranslatePoint(new Point(0,0),root);var b=editor.TranslatePoint(new Point(0,0),root);
-        // Signal path above the editor, both 28 px from the window edges, 18 px apart.
+        // Signal path above the editor, both 28 px from the window edges, 14 px apart.
         if(Math.Abs(a.X-28)>1||Math.Abs(b.X-28)>1||Math.Abs(rack.ActualWidth-editor.ActualWidth)>1||Math.Abs(root.ActualWidth-a.X-rack.ActualWidth-28)>1||
-           Math.Abs(b.Y-a.Y-rack.ActualHeight-18)>1||editor.ActualHeight<200)
+           Math.Abs(b.Y-a.Y-rack.ActualHeight-14)>1||editor.ActualHeight<190)
             throw new Exception("Panel alignment");
         var first=Get<Button>("Up");var next=Get<Button>("Down");
         if(Math.Abs(next.TranslatePoint(new Point(0,0),first).X-first.ActualWidth-6)>1)throw new Exception("Action spacing");
