@@ -155,7 +155,10 @@ public:
                 for (int k = 0; k < 4; ++k) c.up3.up(m[k], o[2 * k], o[2 * k + 1], kHalfBand3);
                 for (float& q : o) q = core(q, g, c);
                 for (int k = 0; k < 4; ++k) m[k] = c.down3.down(o[2 * k], o[2 * k + 1], kHalfBand3);
-                float y = c.down1.down(c.down2.down(m[0], m[1], kHalfBand2), c.down2.down(m[2], m[3], kHalfBand2), kHalfBand1);
+                // Stateful filters: keep the call order explicit (argument order is unspecified).
+                float early = c.down2.down(m[0], m[1], kHalfBand2);
+                float late = c.down2.down(m[2], m[3], kHalfBand2);
+                float y = c.down1.down(early, late, kHalfBand1);
                 y -= (c.dc += dcK * (y - c.dc));
                 float low = (c.lo += loK * (y - c.lo)), high = y - (c.hi += hiK * (y - c.hi));
                 float t = (1 - p[1]) * low + p[1] * high, lp, bp;

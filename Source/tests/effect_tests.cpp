@@ -105,7 +105,8 @@ void oversampler() {
             for (int k = 0; k < 4; ++k) up3.up(m[k], s[2 * k], s[2 * k + 1], fx::kHalfBand3);
             if (wide) for (float v : s) wide->push_back(v);
             for (int k = 0; k < 4; ++k) m[k] = down3.down(s[2 * k], s[2 * k + 1], fx::kHalfBand3);
-            out[i] = down1.down(down2.down(m[0], m[1], fx::kHalfBand2), down2.down(m[2], m[3], fx::kHalfBand2), fx::kHalfBand1);
+            float early = down2.down(m[0], m[1], fx::kHalfBand2), late = down2.down(m[2], m[3], fx::kHalfBand2);
+            out[i] = down1.down(early, late, fx::kHalfBand1);
         }
         return out;
     };
