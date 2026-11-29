@@ -11,12 +11,9 @@ sealed class DialControl : Slider {
     static SolidColorBrush Paint(byte a,byte r,byte g,byte b) {
         var brush=new SolidColorBrush(System.Windows.Media.Color.FromArgb(a,r,g,b));brush.Freeze();return brush;
     }
-    // Drawn on the coloured pedal enclosure: dark scale, black knob, cream pointer.
-    static readonly Brush Scale=Paint(150,30,26,22),Track=Paint(60,20,16,12),Active=Paint(235,28,24,20),
-        Shadow=Paint(90,0,0,0),Skirt=Paint(255,16,16,18),Knurl=Paint(34,255,255,255),Pointer=Paint(255,248,240,228),FocusInk=Paint(200,28,24,20);
-    static readonly RadialGradientBrush Cap=new RadialGradientBrush(System.Windows.Media.Color.FromRgb(86,87,93),System.Windows.Media.Color.FromRgb(24,25,28)){GradientOrigin=new Point(.35,.28),Center=new Point(.4,.35),RadiusX=.75,RadiusY=.75};
-    static readonly LinearGradientBrush Rim=new LinearGradientBrush(System.Windows.Media.Color.FromRgb(70,71,76),System.Windows.Media.Color.FromRgb(12,12,14),90);
-    static DialControl(){Cap.Freeze();Rim.Freeze();}
+    // Flat knob on paper: line-coloured track, orange value arc, paper disc, ink pointer.
+    static readonly Brush Track=Paint(255,214,208,196),Active=Paint(255,242,84,27),Disc=Paint(255,248,246,241),
+        Edge=Paint(255,207,200,187),Ink=Paint(255,28,27,25),ShadowNear=Paint(34,28,27,25),ShadowFar=Paint(16,28,27,25);
     readonly Dial dial;
     readonly Action<double> changed;
     Point origin;double initial;
@@ -39,7 +36,7 @@ sealed class DialControl : Slider {
         dial=parameter;changed=onChange;
         // The range is always expressed in the parameter's own units.
         Style=new Style(typeof(Slider));Template=new ControlTemplate(typeof(Slider));
-        Focusable=true;Cursor=Cursors.SizeNS;Height=88;Minimum=dial.Min;Maximum=dial.Max;
+        Focusable=true;Cursor=Cursors.SizeNS;Height=86;Minimum=dial.Min;Maximum=dial.Max;
         SmallChange=dial.Step;LargeChange=dial.Step*10;Value=value;
         System.Windows.Automation.AutomationProperties.SetName(this,dial.Name);
         ToolTip="Przeciągnij w górę lub w dół. Shift: precyzyjnie. Dwuklik: wartość domyślna.";
@@ -48,23 +45,15 @@ sealed class DialControl : Slider {
     }
     protected override void OnRender(DrawingContext dc){
         dc.DrawRectangle(Brushes.Transparent,null,new Rect(RenderSize));
-        double radius=Math.Min(32,Math.Min(ActualWidth/2-9,ActualHeight/2-9));if(radius<4)return;
-        var center=new Point(ActualWidth/2,ActualHeight/2+1);double fraction=Normal(Value);
-        for(int i=0;i<=10;i++){var pen=new Pen(Scale,i%5==0?1.8:1.1){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round};
-            dc.DrawLine(pen,At(center,radius+5,i/10.0),At(center,radius+(i%5==0?9.5:8),i/10.0));}
-        Arc(dc,center,radius+1,1,Track,3);Arc(dc,center,radius+1,fraction,Active,3);
-        var body=radius-5;
-        dc.DrawEllipse(Shadow,null,new Point(center.X,center.Y+3.5),body+2.5,body+2);
-        dc.DrawEllipse(Rim,null,center,body+1,body+1);
-        for(int i=0;i<28;i++){double a=i/28.0;dc.DrawLine(new Pen(Knurl,1),Around(center,body-1,a),Around(center,body+.5,a));}
-        dc.DrawEllipse(Skirt,null,center,body-2.5,body-2.5);
-        dc.DrawEllipse(Cap,null,center,body-4,body-4);
-        var marker=new Pen(Pointer,3){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round};
-        dc.DrawLine(marker,At(center,body*.3,fraction),At(center,body-5,fraction));
-        if(IsKeyboardFocused)dc.DrawRoundedRectangle(null,new Pen(FocusInk,1){DashStyle=DashStyles.Dot},new Rect(1,1,Math.Max(0,ActualWidth-2),ActualHeight-2),6,6);
-    }
-    static Point Around(Point center,double radius,double turn){
-        double angle=turn*2*Math.PI;return new Point(center.X+radius*Math.Cos(angle),center.Y+radius*Math.Sin(angle));
+        double radius=Math.Min(39,Math.Min(ActualWidth/2-4,ActualHeight/2-4));if(radius<12)return;
+        var center=new Point(ActualWidth/2,ActualHeight/2);double fraction=Normal(Value);
+        Arc(dc,center,radius,1,Track,4);if(fraction>.002)Arc(dc,center,radius,Math.Min(1,fraction),Active,4);
+        var disc=radius-11;
+        dc.DrawEllipse(ShadowFar,null,new Point(center.X,center.Y+4),disc+2,disc+2);
+        dc.DrawEllipse(ShadowNear,null,new Point(center.X,center.Y+2),disc+.5,disc+.5);
+        dc.DrawEllipse(Disc,new Pen(IsKeyboardFocused?Ink:Edge,IsKeyboardFocused?1.5:1),center,disc,disc);
+        var marker=new Pen(Ink,3){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round};
+        dc.DrawLine(marker,At(center,disc*.25,fraction),At(center,disc*.78,fraction));
     }
     protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e){
         Focus();

@@ -32,7 +32,8 @@ public class Dial {
         if(double.IsNaN(v)||double.IsInfinity(v)) throw new InvalidDataException("Nieprawidłowa wartość parametru.");
         return Math.Max(Min,Math.Min(Max,v));
     }
-    public string Display(double v) {return v.ToString(Step<.1?"0.00":Step<1?"0.0":"0",CultureInfo.CurrentCulture)+" "+Unit;}
+    public string Number(double v) {return v.ToString(Step<.1?"0.00":Step<1?"0.0":"0",CultureInfo.CurrentCulture);}
+    public string Display(double v) {return Number(v)+" "+Unit;}
 }
 public class EffectType {
     public string Name,Group,Color,Shape,About; public Dial[] Dials;

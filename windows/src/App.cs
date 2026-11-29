@@ -42,28 +42,27 @@ class App {
     ListBox chain; Slider master;
     static readonly Dictionary<string,Brush> paints=new Dictionary<string,Brush>();
     static Brush Color(string hex){Brush result;if(paints.TryGetValue(hex,out result))return result;var b=(SolidColorBrush)new BrushConverter().ConvertFromString(hex);b.Freeze();paints[hex]=b;return b;}
-    static Brush Tint(string hex,string alpha){return Color("#"+alpha+hex.TrimStart('#'));}
-    // Lighter at the top, darker at the bottom: a painted metal enclosure.
-    static Brush Enclosure(string hex){
-        Brush result;if(paints.TryGetValue("enclosure"+hex,out result))return result;
-        var c=((SolidColorBrush)Color(hex)).Color;
-        Func<double,System.Windows.Media.Color> shade=f=>f>0
-            ?System.Windows.Media.Color.FromRgb((byte)(c.R+(255-c.R)*f),(byte)(c.G+(255-c.G)*f),(byte)(c.B+(255-c.B)*f))
-            :System.Windows.Media.Color.FromRgb((byte)(c.R*(1+f)),(byte)(c.G*(1+f)),(byte)(c.B*(1+f)));
-        var g=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(.35,1)};
-        g.GradientStops.Add(new GradientStop(shade(.16),0));g.GradientStops.Add(new GradientStop(c,.45));g.GradientStops.Add(new GradientStop(shade(-.2),1));
-        g.Freeze();paints["enclosure"+hex]=g;return g;
+    static readonly FontFamily Mono=new FontFamily("Cascadia Mono, Consolas");
+    // The effect's colour square with its glyph drawn in ink.
+    static Border Swatch(EffectType def,double size){
+        var glyph=new System.Windows.Shapes.Path{Data=Geometry.Parse(def.Shape),Stroke=Color("#1C1B19"),StrokeThickness=Math.Max(1.3,size/20),StrokeLineJoin=PenLineJoin.Round,
+            StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,Stretch=Stretch.Uniform,Margin=new Thickness(size*.24)};
+        return new Border{Width=size,Height=size,CornerRadius=new CornerRadius(size*.27),Background=Color(def.Color),Child=glyph,ToolTip=def.Name};
+    }
+    static TextBlock Caps(string s,Brush brush,double size=10.5){
+        return new TextBlock{Text=s.ToUpperInvariant(),FontFamily=Mono,FontSize=size,FontWeight=FontWeights.SemiBold,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};
     }
     static T ReadView<T>(string name){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline."+name+".xaml"))return (T)XamlReader.Load(stream);
     }
     T Get<T>(string name) where T:FrameworkElement{return (T)win.FindName(name);}
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
-    // Windows 11 draws a dark title bar that matches the graphite canvas. Older systems ignore it.
-    static void DarkChrome(Window w){
+    // Windows 11 paints the title bar in the paper colour with ink text. Older systems ignore it.
+    static void Chrome(Window w){
         w.SourceInitialized+=delegate{
-            try{var hwnd=new WindowInteropHelper(w).Handle;int on=1,caption=0x001B1716;
-                DwmSetWindowAttribute(hwnd,20,ref on,4);DwmSetWindowAttribute(hwnd,35,ref caption,4);}catch(Exception){}
+            try{var hwnd=new WindowInteropHelper(w).Handle;int light=0,caption=0x00E0E8EC,text=0x00191B1C,border=0x00C4D0D6;
+                DwmSetWindowAttribute(hwnd,20,ref light,4);DwmSetWindowAttribute(hwnd,35,ref caption,4);
+                DwmSetWindowAttribute(hwnd,36,ref text,4);DwmSetWindowAttribute(hwnd,34,ref border,4);}catch(Exception){}
         };
     }
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};}
@@ -80,7 +79,7 @@ class App {
     }
     public App(bool test) {
         testing=test;
-        win=ReadView<Window>("Main");DarkChrome(win);
+        win=ReadView<Window>("Main");Chrome(win);
         win.Height=Math.Min(win.Height,SystemParameters.WorkArea.Height);
         win.Width=Math.Min(win.Width,SystemParameters.WorkArea.Width);
         chain=Get<ListBox>("Chain");master=Get<Slider>("Volume");rig=Rig.Factory(0);
@@ -106,10 +105,11 @@ class App {
         }catch(Exception){recovery="Poprzednia sesja jest nieczytelna. Załadowano dostępne ustawienia.";}
         chain.SelectionChanged+=delegate{if(!changing)ShowEditor();};
         win.PreviewKeyDown+=(s,e)=>{if(!chain.IsKeyboardFocusWithin)return;
-            if(Keyboard.Modifiers==ModifierKeys.Alt && (e.SystemKey==Key.Up || e.SystemKey==Key.Down)){Move(e.SystemKey==Key.Up?-1:1);e.Handled=true;}
+            if(Keyboard.Modifiers==ModifierKeys.Alt && (e.SystemKey==Key.Up || e.SystemKey==Key.Down || e.SystemKey==Key.Left || e.SystemKey==Key.Right)){
+                Move(e.SystemKey==Key.Up||e.SystemKey==Key.Left?-1:1);e.Handled=true;}
             if(e.Key==Key.Delete&&Selected!=null){Remove();e.Handled=true;}};
         Click("Add",AddMenu);Click("Copy",Duplicate);Click("Remove",Remove);Click("Up",()=>Move(-1));Click("Down",()=>Move(1));
-        Click("Presets",PresetMenu);Click("Save",Save);Click("OnOff",TogglePedal);Click("Stomp",TogglePedal);Click("Device",DeviceDialog);
+        Click("Presets",PresetMenu);Click("Save",Save);Click("OnOff",TogglePedal);Click("Device",DeviceDialog);
         Click("Play",()=>{if(playing)Stop();else Start();});
         var share=Get<ToggleButton>("Share");
         share.Click+=delegate{Guard(()=>{
@@ -164,69 +164,74 @@ class App {
             chain.SelectedIndex=rig.Pedals.Count==0?-1:Math.Max(0,Math.Min(index,rig.Pedals.Count-1));
             if(chain.SelectedItem!=null)chain.ScrollIntoView(chain.SelectedItem);
         }finally{changing=false;}
-        Get<TextBlock>("Count").Text=rig.Pedals.Count+" / 24 MODUŁÓW";Get<Button>("Add").IsEnabled=rig.Pedals.Count<24;
-        Get<TextBlock>("Empty").Visibility=rig.Pedals.Count==0?Visibility.Visible:Visibility.Collapsed;
+        Get<Button>("Add").IsEnabled=rig.Pedals.Count<24;
+        Get<StackPanel>("Empty").Visibility=rig.Pedals.Count==0?Visibility.Visible:Visibility.Collapsed;
+        Get<Grid>("EditorBody").Visibility=rig.Pedals.Count==0?Visibility.Hidden:Visibility.Visible;
         Title();ShowEditor();Publish();
     }
+    // One module on the signal path: colour square, on/off lamp, name, position and group.
     FrameworkElement Card(Pedal p,int position){
-        var def=EffectType.All[p.Kind];var ink=Color(def.Color);
-        var row=new DockPanel{LastChildFill=true,Opacity=p.Enabled?1:.55};
-        var led=new System.Windows.Shapes.Ellipse{Width=9,Height=9,Fill=p.Enabled?Color("#79DDA6"):Brushes.Transparent,Stroke=p.Enabled?null:Color("#5C5F68"),StrokeThickness=1.2,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(8,0,4,0),ToolTip=p.Enabled?"Włączony":"Wyłączony"};
-        if(p.Enabled)led.Effect=new System.Windows.Media.Effects.DropShadowEffect{Color=System.Windows.Media.Color.FromRgb(121,221,166),BlurRadius=8,ShadowDepth=0,Opacity=.8};
-        DockPanel.SetDock(led,Dock.Right);row.Children.Add(led);
-        var number=Label((position+1).ToString("00"),11,Color("#6F727C"));number.FontFamily=new FontFamily("Consolas");number.Width=24;number.Margin=new Thickness(4,0,0,0);row.Children.Add(number);
-        var glyph=new System.Windows.Shapes.Path{Data=Geometry.Parse(def.Shape),Stroke=ink,StrokeThickness=1.8,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,Stretch=Stretch.Uniform,Width=22,Height=19};
-        row.Children.Add(new Border{Width=40,Height=40,Child=glyph,Background=Tint(def.Color,"24"),BorderBrush=Tint(def.Color,"4D"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Margin=new Thickness(0,0,12,0)});
-        var names=new StackPanel{VerticalAlignment=VerticalAlignment.Center};
-        var name=Label(def.Name,14.5,Color("#F4EFE8"));name.FontWeight=FontWeights.SemiBold;name.TextTrimming=TextTrimming.CharacterEllipsis;names.Children.Add(name);
-        names.Children.Add(Label(def.Group,11.5,Color("#A6A9B1")));row.Children.Add(names);
-        System.Windows.Automation.AutomationProperties.SetName(row,(position+1)+". "+def.Name+(p.Enabled?", włączony":", wyłączony"));
-        return row;
+        var def=EffectType.All[p.Kind];
+        var tile=new Grid{Opacity=p.Enabled?1:.5};
+        tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});tile.RowDefinitions.Add(new RowDefinition());
+        tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        var swatch=Swatch(def,32);swatch.HorizontalAlignment=HorizontalAlignment.Left;tile.Children.Add(swatch);
+        var led=new Ellipse{Width=9,Height=9,Fill=p.Enabled?Color("#F2541B"):Brushes.Transparent,Stroke=Color(p.Enabled?"#F2541B":"#9C968A"),StrokeThickness=1.5,
+            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,2,0,0),ToolTip=p.Enabled?"Włączony":"Ominięty"};
+        tile.Children.Add(led);
+        var name=Label(def.Name,13.5,Color("#1C1B19"));name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;
+        Grid.SetRow(name,2);tile.Children.Add(name);
+        var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,0)};
+        var number=Caps((position+1).ToString("00"),Color("#5F5B53"),9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
+        var group=Caps(def.Group,Color("#9C968A"),9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
+        Grid.SetRow(meta,3);tile.Children.Add(meta);
+        System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", włączony":", ominięty"));
+        return tile;
     }
     void ShowEditor(){
         var p=Selected;var box=Get<StackPanel>("Editor");box.Children.Clear();var knobs=Get<UniformGrid>("Dials");knobs.Children.Clear();
-        Get<ScrollViewer>("EditScroll").ScrollToTop();Get<Border>("Faceplate").Visibility=p==null?Visibility.Collapsed:Visibility.Visible;
+        Get<ScrollViewer>("EditScroll").ScrollToTop();
         int i=chain.SelectedIndex;foreach(var name in rowNames)Get<Button>(name).IsEnabled=p!=null;
         Get<Button>("Up").IsEnabled=i>0;Get<Button>("Down").IsEnabled=i>=0&&i+1<rig.Pedals.Count;
         Get<Button>("Copy").IsEnabled=p!=null&&rig.Pedals.Count<24;
+        Get<TextBlock>("Count").Text=(p==null?"Łańcuch pusty":"Moduł "+(i+1).ToString("00")+" / "+rig.Pedals.Count.ToString("00"))+"  ·  "+rig.Pedals.Count+" / 24 modułów";
+        Get<TextBlock>("Count").Text=Get<TextBlock>("Count").Text.ToUpperInvariant();
         var toggle=Get<Button>("OnOff");toggle.Visibility=p==null?Visibility.Collapsed:Visibility.Visible;
-        Get<TextBlock>("EffectTitle").Text=p==null?"Wybierz efekt":EffectType.All[p.Kind].Name;
-        Get<TextBlock>("EffectGroup").Text=p==null?"EDYCJA EFEKTU":("MODUŁ "+(i+1).ToString("00")+"  ·  "+EffectType.All[p.Kind].Group).ToUpperInvariant();
-        Get<TextBlock>("Description").Text=p==null?"Kliknij efekt w łańcuchu, aby zmienić jego ustawienia.":EffectType.All[p.Kind].About;
         if(p==null)return;var def=EffectType.All[p.Kind];
-        toggle.Content=p.Enabled?"●  Włączony":"○  Wyłączony";
-        toggle.Foreground=Color(p.Enabled?"#8FE3B4":"#A6A9B1");toggle.Background=Color(p.Enabled?"#16251D":"#1E1F25");toggle.BorderBrush=Color(p.Enabled?"#2D5A40":"#33353D");
-        Get<Border>("Faceplate").Background=Enclosure(def.Color);
-        Get<TextBlock>("PedalName").Text=def.Name.ToUpperInvariant();Get<TextBlock>("PedalGroup").Text=def.Group.ToUpperInvariant();
-        var lamp=Get<Ellipse>("PedalLed");lamp.Fill=Color(p.Enabled?"#FF4B3A":"#4A1A16");
-        lamp.Effect=p.Enabled?new System.Windows.Media.Effects.DropShadowEffect{Color=System.Windows.Media.Color.FromRgb(255,75,58),BlurRadius=14,ShadowDepth=0,Opacity=1}:null;
+        Get<TextBlock>("EffectTitle").Text=def.Name;Get<TextBlock>("EffectGroup").Text=def.Group.ToUpperInvariant();
+        Get<TextBlock>("Description").Text=def.About;
+        Get<Border>("EffectSwatch").Background=Color(def.Color);Get<System.Windows.Shapes.Path>("EffectGlyph").Data=Geometry.Parse(def.Shape);
+        toggle.Content=p.Enabled?"Włączony":"Ominięty";
+        toggle.Background=Color(p.Enabled?"#F2541B":"#E4DFD5");toggle.BorderBrush=p.Enabled?Brushes.White:Color("#5F5B53");
+        toggle.HorizontalContentAlignment=p.Enabled?HorizontalAlignment.Right:HorizontalAlignment.Left;
         knobs.Columns=def.Dials.Length;
         var fine=new StackPanel();
         for(int j=0;j<def.Dials.Length;j++)AddParameter(p,j,knobs,fine);
-        var details=new Expander{Header="Regulacja suwakami",Content=fine,Margin=new Thickness(0,16,0,0),Style=(Style)win.FindResource("FineControls")};
+        var details=new Expander{Header="REGULACJA SUWAKAMI",Content=fine,Style=(Style)win.FindResource("FineControls")};
         box.Children.Add(details);
         if(p.Kind==4){
-            var ir=Label(p.IR==null?"Kolumna 4×12  /  wbudowana symulacja":p.IR.Name,13,Color("#C9CBD1"));ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,16,0,0);box.Children.Add(ir);
+            var heading=Caps("Odpowiedź impulsowa",Color("#9C968A"));heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
+            var ir=Label(p.IR==null?"Kolumna 4×12 · wbudowana":p.IR.Name,12.5,Color("#1C1B19"));ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
             var actions=new WrapPanel{Margin=new Thickness(0,8,0,0)};
-            var load=new Button{Content="Wczytaj IR WAV…",Padding=new Thickness(9,4,9,4)};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
-            if(p.IR!=null){var clear=new Button{Content="Wbudowana",Margin=new Thickness(8,0,0,0),Padding=new Thickness(12,4,12,4)};
+            var load=new Button{Content="Wczytaj IR WAV…",MinHeight=30,Padding=new Thickness(12,0,12,0),FontSize=12};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
+            if(p.IR!=null){var clear=new Button{Content="Wbudowana",Margin=new Thickness(6,0,0,0),MinHeight=30,FontSize=12,Style=(Style)win.FindResource("Quiet")};
                 clear.Click+=delegate{p.IR=null;Changed();ShowEditor();};actions.Children.Add(clear);}
             box.Children.Add(actions);
         }
     }
     void AddParameter(Pedal pedal,int index,UniformGrid knobs,StackPanel fine){
         var d=EffectType.All[pedal.Kind].Dials[index];
-        var cell=new StackPanel{Margin=new Thickness(4,0,4,0)};
-        var name=Label(d.Name.ToUpperInvariant(),11,Color("#E6221E1B"));name.FontWeight=FontWeights.Bold;
-        name.Height=30;name.LineHeight=14;name.TextWrapping=TextWrapping.Wrap;name.TextAlignment=TextAlignment.Center;name.ToolTip=d.Name;
-        var value=Label(d.Display(pedal.Values[index]),12.5,Color("#F7E9DA"));value.FontFamily=new FontFamily("Consolas");
-        value.TextAlignment=TextAlignment.Center;value.FontWeight=FontWeights.Bold;
-        var readout=new Border{Child=value,Background=Color("#E61A1816"),CornerRadius=new CornerRadius(7),Padding=new Thickness(7,2,7,3),HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,2,0,0)};
+        var cell=new StackPanel{Margin=new Thickness(6,0,6,0),Width=108};
+        var name=Caps(d.Name,Color("#5F5B53"),10);
+        name.Height=28;name.LineHeight=13;name.TextWrapping=TextWrapping.Wrap;name.TextAlignment=TextAlignment.Center;name.VerticalAlignment=VerticalAlignment.Bottom;name.ToolTip=d.Name;
+        var number=new System.Windows.Documents.Run(d.Number(pedal.Values[index])){FontSize=16,FontWeight=FontWeights.SemiBold,Foreground=Color("#1C1B19")};
+        var readout=new TextBlock{FontFamily=Mono,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,8,0,0)};
+        readout.Inlines.Add(number);readout.Inlines.Add(new System.Windows.Documents.Run(" "+d.Unit){FontSize=10.5,Foreground=Color("#9C968A")});
         var slider=new Slider{Minimum=d.Log?0:d.Min,Maximum=d.Log?1:d.Max,SmallChange=d.Log?.008:d.Step,LargeChange=d.Log?.08:d.Step*10};
         Func<double,double> toSlider=v=>d.Log?Math.Log(v/d.Min)/Math.Log(d.Max/d.Min):v;
         slider.Value=toSlider(pedal.Values[index]);bool syncing=false;
         var knob=new DialControl(d,pedal.Values[index],v=>{
-            pedal.Values[index]=v;value.Text=d.Display(v);
+            pedal.Values[index]=v;number.Text=d.Number(v);
             syncing=true;try{slider.Value=toSlider(v);}finally{syncing=false;}Changed();
         });
         slider.ValueChanged+=delegate{if(syncing)return;double v=d.Log?d.Min*Math.Pow(d.Max/d.Min,slider.Value):slider.Value;
@@ -235,7 +240,7 @@ class App {
         slider.ToolTip="Kliknij dwukrotnie, aby przywrócić wartość domyślną.";
         System.Windows.Automation.AutomationProperties.SetName(slider,d.Name);
         cell.Children.Add(name);cell.Children.Add(knob);cell.Children.Add(readout);knobs.Children.Add(cell);
-        var label=Label(d.Name,12,Color("#A6A9B1"));label.Margin=new Thickness(0,8,0,0);fine.Children.Add(label);fine.Children.Add(slider);
+        var label=Label(d.Name,12,Color("#5F5B53"));label.Margin=new Thickness(0,8,0,0);fine.Children.Add(label);fine.Children.Add(slider);
     }
     void LoadIR(Pedal p){var dlg=new OpenFileDialog{Title="Odpowiedź impulsowa kolumny",Filter="Impuls WAV (*.wav)|*.wav"};if(dlg.ShowDialog(win)==true){p.IR=Impulse.Wav(dlg.FileName);Changed();ShowEditor();}}
     void EditAt(int index){dirty=true;Redraw(index);}
@@ -249,10 +254,10 @@ class App {
         var menu=new ContextMenu();
         foreach(int i in EffectType.MenuOrder){
             int k=i;var def=EffectType.All[k];
-            var header=new DockPanel{MinWidth=240};
-            var group=Label(def.Group,11.5,Color("#6F727C"));group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
-            header.Children.Add(new System.Windows.Shapes.Ellipse{Width=8,Height=8,Fill=Color(def.Color),Margin=new Thickness(0,0,10,0),VerticalAlignment=VerticalAlignment.Center});
-            header.Children.Add(Label(def.Name,13,Color("#F4EFE8")));
+            var header=new DockPanel{MinWidth=260};
+            var group=Caps(def.Group,Color("#9C968A"),9.5);group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
+            var swatch=Swatch(def,22);swatch.Margin=new Thickness(0,0,10,0);swatch.ToolTip=null;header.Children.Add(swatch);
+            var title=Label(def.Name,13,Color("#1C1B19"));title.FontWeight=FontWeights.Medium;header.Children.Add(title);
             var m=new MenuItem{Header=header};System.Windows.Automation.AutomationProperties.SetName(m,def.Name);
             m.Click+=delegate{Guard(()=>Add(k));};menu.Items.Add(m);
         }
@@ -260,7 +265,7 @@ class App {
     }
     void SetRig(Rig next){rig=next;dirty=false;bypass=false;UpdateBypass();Redraw(0);}
     Window Dialog(string name){
-        var dialog=ReadView<Window>(name);dialog.Owner=win;DarkChrome(dialog);
+        var dialog=ReadView<Window>(name);dialog.Owner=win;Chrome(dialog);
         dialog.Width=Math.Min(dialog.Width,SystemParameters.WorkArea.Width-16);
         dialog.Height=Math.Min(dialog.Height,SystemParameters.WorkArea.Height-16);
         return dialog;
@@ -274,13 +279,13 @@ class App {
         int current=Array.IndexOf(Rig.Names,rig.Name);int selected=-1;string file=null;
         banks.ItemsSource=labels;
         banks.SelectionChanged+=delegate{
-            int b=banks.SelectedIndex;if(b<0)return;header.Text=labels[b];
+            int b=banks.SelectedIndex;if(b<0)return;header.Text=labels[b].ToUpperInvariant();
             tones.Items.Clear();
             foreach(int k in entries[b]){
-                var row=new StackPanel{Margin=new Thickness(4,2,4,2)};var title=Label(Rig.Names[k],14,Color("#F4EFE8"));title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.Wrap;row.Children.Add(title);
-                var hint=Label(Rig.Hints[k],12,Color("#A6A9B1"));hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,4,0,0);hint.LineHeight=18;row.Children.Add(hint);
+                var row=new StackPanel{Margin=new Thickness(2,4,2,4)};var title=Label(Rig.Names[k],14.5,Color("#1C1B19"));title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.Wrap;row.Children.Add(title);
+                var hint=Label(Rig.Hints[k],12,Color("#5F5B53"));hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,4,0,0);hint.LineHeight=18;row.Children.Add(hint);
                 var dots=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0)};
-                foreach(var pedal in FactoryPresets.All[k].Kinds())dots.Children.Add(new Border{Width=14,Height=4,CornerRadius=new CornerRadius(2),Margin=new Thickness(0,0,4,0),Background=Color(EffectType.All[pedal].Color),ToolTip=EffectType.All[pedal].Name});
+                foreach(var pedal in FactoryPresets.All[k].Kinds()){var chip=Swatch(EffectType.All[pedal],18);chip.Margin=new Thickness(0,0,4,0);dots.Children.Add(chip);}
                 if(dots.Children.Count>0)row.Children.Add(dots);
                 var item=new ListBoxItem{Content=row,Tag=k};System.Windows.Automation.AutomationProperties.SetName(item,Rig.Names[k]);tones.Items.Add(item);
             }
@@ -301,7 +306,7 @@ class App {
     void Save(){var d=new SaveFileDialog{Filter="Preset Copperline (*.copper)|*.copper",DefaultExt=".copper",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
         if(d.ShowDialog(win)!=true)return;string old=rig.Name;rig.Name=Path.GetFileNameWithoutExtension(d.FileName);
         try{rig.Write(d.FileName);}catch{rig.Name=old;throw;}dirty=false;Title();}
-    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"●  Bypass":"Bypass";button.Foreground=Color(bypass?"#F8C9A4":"#F4EFE8");button.Background=Color(bypass?"#3A2619":"#202127");button.BorderBrush=Color(bypass?"#9A5E3C":"#33353D");}
+    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass aktywny":"Bypass";button.Style=bypass?(Style)win.FindResource("InkButton"):null;}
     void ShowSharing(){
         var button=Get<ToggleButton>("Share");bool automatic=endpoint.Length>0;
         button.IsEnabled=!automatic;button.IsChecked=automatic||shareRequested;
@@ -318,8 +323,8 @@ class App {
         }
         ShowSharing();
     }
-    void Offline(string msg=null){Get<Button>("Play").Content="▶   Włącz odsłuch";ShowSharing();
-        Get<Ellipse>("StateLamp").Fill=Color(msg==null?"#5C5F68":"#F19B5F");
+    void Offline(string msg=null){var play=Get<Button>("Play");play.Content="Włącz odsłuch";play.Style=(Style)win.FindResource("InkButton");ShowSharing();
+        Get<Ellipse>("StateLamp").Fill=Color(msg==null?"#9C968A":"#D3301F");
         Get<TextBlock>("Status").Text=msg??("Odsłuch wyłączony   ·   "+(deviceName??"Brak sterownika ASIO x64")+" → "+outputLabel);
         holdIn=holdOut=-60;Level("In",holdIn);Level("Out",holdOut);}
     void Stop(){Native.fxClose();playing=false;Offline();}
@@ -336,12 +341,12 @@ class App {
             Native.Check(Native.fxAttach(clsid,Handle));Native.fxInfo(out info);
             string[] names=Channels(info);activeChannel=channel<0?AutoInput(names):channel;
             Native.Check(Native.fxPrepareSized(activeChannel,string.IsNullOrEmpty(endpoint)?outputPair:0,endpoint,requestedFrames));Native.fxInfo(out info);
-            Publish();Native.Check(Native.fxStart());playing=true;ApplySharing();Get<Ellipse>("StateLamp").Fill=Color("#79DDA6");Get<Button>("Play").Content="■   Zatrzymaj";Tick();
+            Publish();Native.Check(Native.fxStart());playing=true;ApplySharing();Get<Ellipse>("StateLamp").Fill=Color("#F2541B");var play=Get<Button>("Play");play.Content="Odsłuch włączony";play.Style=(Style)win.FindResource("Primary");Tick();
         }catch{Stop();throw;}
     }
     void Level(string prefix,double db){
         var bar=Get<ProgressBar>(prefix+"Meter");bar.Value=Math.Max(0,db+60);
-        bar.Foreground=Color(db>=-.5?"#F26A55":db> -6?"#F2B35E":"#79DDA6");
+        bar.Foreground=Color(db>=-1?"#D3301F":db>=-9?"#F2541B":"#1C1B19");
         Get<TextBlock>(prefix+"Db").Text=(db<=-60?"−∞":db.ToString("0.0"))+" dB";
     }
     void Tick(){
@@ -362,7 +367,7 @@ class App {
         string routeTiming=onWindows?"WASAPI · okres "+Native.fxWindowsPeriodMs().ToString("0.0")+" ms · przerwy "+m.OutputDrops:"I/O ASIO "+delay;
         if(requestedFrames>0 && info.Frames>requestedFrames)routeTiming+=" · mniejszy bufor ustaw w panelu sterownika";
         string route=endpoint.Length==0 && shareRequested?(parallelMonitor?outputLabel+" + widzowie":shareLabel):outputLabel;
-        Get<Ellipse>("StateLamp").Fill=Color(shareError==null?"#79DDA6":"#F19B5F");
+        Get<Ellipse>("StateLamp").Fill=Color(shareError==null?"#F2541B":"#D3301F");
         if(shareError!=null){Get<TextBlock>("Status").Text=shareError;return;}
         Get<TextBlock>("Status").Text=string.Format("{0}  ·  IN {1} → {2}  ·  {3:0.#} kHz / {4} próbek  ·  {5}  ·  DSP {6:0}%  ·  Przeciążenia {7} / ASIO {8}",
             deviceName,activeChannel+1,route,info.Rate/1000,info.Frames,routeTiming,m.Load*100,m.Overruns,m.Resyncs);
@@ -474,10 +479,12 @@ class App {
         win.UpdateLayout();
         var root=(FrameworkElement)win.Content;var rack=Get<Border>("RackPanel");var editor=Get<Border>("EditPanel");
         var a=rack.TranslatePoint(new Point(0,0),root);var b=editor.TranslatePoint(new Point(0,0),root);
-        if(Math.Abs(a.X-24)>1||Math.Abs(a.Y-b.Y)>1||Math.Abs(b.X-a.X-rack.ActualWidth-16)>1||Math.Abs(root.ActualWidth-b.X-editor.ActualWidth-24)>1)
+        // Signal path above the editor, both 28 px from the window edges, 18 px apart.
+        if(Math.Abs(a.X-28)>1||Math.Abs(b.X-28)>1||Math.Abs(rack.ActualWidth-editor.ActualWidth)>1||Math.Abs(root.ActualWidth-a.X-rack.ActualWidth-28)>1||
+           Math.Abs(b.Y-a.Y-rack.ActualHeight-18)>1||editor.ActualHeight<200)
             throw new Exception("Panel alignment");
         var first=Get<Button>("Up");var next=Get<Button>("Down");
-        if(Math.Abs(next.TranslatePoint(new Point(0,0),first).X-first.ActualWidth-8)>1)throw new Exception("Action spacing");
+        if(Math.Abs(next.TranslatePoint(new Point(0,0),first).X-first.ActualWidth-6)>1)throw new Exception("Action spacing");
         foreach(string name in new[]{"Play","Share","Save","Add","Down","Copy","Remove","Bypass","Volume"}){
             var item=Get<FrameworkElement>(name);var pt=item.TranslatePoint(new Point(0,0),root);
             if(item.ActualWidth<12||pt.X<0||pt.Y<0||pt.X+item.ActualWidth>root.ActualWidth+1||pt.Y+item.ActualHeight>root.ActualHeight+1)
