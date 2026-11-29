@@ -156,7 +156,7 @@ class App {
             chain.SelectedIndex=rig.Pedals.Count==0?-1:Math.Max(0,Math.Min(index,rig.Pedals.Count-1));
             if(chain.SelectedItem!=null)chain.ScrollIntoView(chain.SelectedItem);
         }finally{changing=false;}
-        Get<TextBlock>("Count").Text=rig.Pedals.Count+" / 24 MODUŁÓW  →  WYJŚCIE";Get<Button>("Add").IsEnabled=rig.Pedals.Count<24;
+        Get<TextBlock>("Count").Text=rig.Pedals.Count+" / 24 MODUŁÓW";Get<Button>("Add").IsEnabled=rig.Pedals.Count<24;
         Get<TextBlock>("Empty").Visibility=rig.Pedals.Count==0?Visibility.Visible:Visibility.Collapsed;
         Title();ShowEditor();Publish();
     }
@@ -541,6 +541,10 @@ class App {
         while(rig.Pedals.Count<24)Add(8);Add(0);if(rig.Pedals.Count!=24)throw new Exception("Chain limit");
         foreach(int i in Enumerable.Range(0,Rig.Names.Length)){SetRig(Rig.Factory(i));if(chain.Items.Count!=rig.Pedals.Count)throw new Exception("Preset mismatch");}
         var routes=Outputs(4);if(!routes.Any(r=>r.Pair==2&&r.Endpoint=="")||!routes.Any(r=>r.Endpoint=="@default"))throw new Exception("Output choices");
+        // A 2.0 tone with a four-knob pedal selected.
+        SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Lamp Smoke")));chain.SelectedIndex=1;win.UpdateLayout();
+        if(Selected.Kind!=10||Get<UniformGrid>("Dials").Children.Count!=4)throw new Exception("Four-knob pedal");
+        VerifyLayout();Picture(win,screenshot+".fuzz.png");
         win.Close();
     }
     [STAThread] public static int Main(string[] args){
