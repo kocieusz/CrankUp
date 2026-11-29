@@ -9,6 +9,7 @@ internal sealed class FactoryTone {
     public FactoryTone(string bank,string name,string hint,double master,params Pedal[] chain) {
         Bank=bank;Name=name;Hint=hint;Master=master;settings=chain;
     }
+    public int[] Kinds(){return settings.Select(p=>p.Kind).ToArray();}
     public Rig Create() {
         var rig=new Rig{Name=Name,Master=Master};
         foreach(var pedal in settings)rig.Pedals.Add(pedal.Duplicate());
