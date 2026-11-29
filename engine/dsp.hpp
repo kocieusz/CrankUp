@@ -15,6 +15,21 @@ constexpr int maxPedals = 24, chunk = 32;
 enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room,
             Fuzz, AutoWah, Phaser, Flanger, Vibe, Plate, KindCount };
 struct Spec { int id, kind, enabled; float a,b,c,d; };
+// Accepted ranges per kind for the four parameters (UI limits; anything else is rejected).
+// 0 valid, 1 unknown effect, 2 parameter out of range.
+inline int validate(const Spec& s) noexcept {
+    // Gate, Compressor, Overdrive, Amp, Cabinet, EQ, Chorus, Tremolo, Echo, Room,
+    // Fuzz, Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate.
+    static constexpr float lo[][4]={{-85,10,-80,0},{-48,1,-12,0},{0,350,-30,0},{0,500,-36,0},{20,1200,-24,0},{-18,-18,-18,0},{.05f,.2f,0,0},{.1f,0,0,0},{10,0,0,0},{.2f,0,0,0},
+        {0,0,-12,-30},{0,100,0,0},{.05f,0,0,0},{.02f,0,-95,0},{.3f,0,0,0},{.4f,0,0,0}};
+    static constexpr float hi[][4]={{-15,1000,-12,0},{0,16,18,0},{40,10000,6,0},{48,12000,0,0},{350,18000,12,0},{18,18,18,0},{6,10,100,0},{16,100,0,0},{1200,92,100,0},{9,100,100,0},
+        {100,100,12,6},{40,1500,100,100},{8,100,85,100},{5,100,95,100},{12,100,100,0},{12,100,200,100}};
+    static_assert(sizeof(lo)/sizeof(lo[0])==KindCount && sizeof(hi)/sizeof(hi[0])==KindCount,"one range row per effect");
+    if(s.kind<0 || s.kind>=KindCount) return 1;
+    const float v[]={s.a,s.b,s.c,s.d};
+    for(int j=0;j<4;++j) if(!std::isfinite(v[j]) || v[j]<lo[s.kind][j] || v[j]>hi[s.kind][j]) return 2;
+    return 0;
+}
 struct Source { std::vector<float> ir; int rate, version; };
 // Denormal floats are flushed to zero on the audio thread (SSE FTZ/DAZ or ARM FZ).
 inline void flushDenormals() noexcept {

@@ -298,17 +298,10 @@ API int fxIR(int id,const float* ir,int n,int rate){
 }
 API int fxGraph(const copper::Spec* specs,int count,float in,float out,int bypass){
     if(count<0 || count>copper::maxPedals || (count && !specs) || !std::isfinite(in) || !std::isfinite(out)) return 0;
-    // Gate, Compressor, Overdrive, Amp, Cabinet, EQ, Chorus, Tremolo, Echo, Room,
-    // Fuzz, Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate.
-    constexpr float lo[][4]={{-85,10,-80,0},{-48,1,-12,0},{0,350,-30,0},{0,500,-36,0},{20,1200,-24,0},{-18,-18,-18,0},{.05f,.2f,0,0},{.1f,0,0,0},{10,0,0,0},{.2f,0,0,0},
-        {0,0,-12,-30},{0,100,0,0},{.05f,0,0,0},{.02f,0,-95,0},{.3f,0,0,0},{.4f,0,0,0}};
-    constexpr float hi[][4]={{-15,1000,-12,0},{0,16,18,0},{40,10000,6,0},{48,12000,0,0},{350,18000,12,0},{18,18,18,0},{6,10,100,0},{16,100,0,0},{1200,92,100,0},{9,100,100,0},
-        {100,100,12,6},{40,1500,100,100},{8,100,85,100},{5,100,95,100},{12,100,100,0},{12,100,200,100}};
-    static_assert(sizeof(lo)/sizeof(lo[0])==copper::KindCount && sizeof(hi)/sizeof(hi[0])==copper::KindCount);
     for(int i=0;i<count;++i) {
-        const auto& s=specs[i]; if(s.kind<0 || s.kind>=copper::KindCount) return host.fail(L"Nieznany efekt.");
-        float v[]={s.a,s.b,s.c,s.d};
-        for(int j=0;j<4;++j) if(!std::isfinite(v[j]) || v[j]<lo[s.kind][j] || v[j]>hi[s.kind][j])
+        int verdict=copper::validate(specs[i]);
+        if(verdict==1) return host.fail(L"Nieznany efekt.");
+        if(verdict==2)
             return host.fail(L"Parametr efektu poza zakresem.");
     }
     try{host.dsp.publish(specs,count,std::clamp(in,-24.f,24.f),std::clamp(out,-60.f,6.f),bypass!=0);return 1;}

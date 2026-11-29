@@ -1,0 +1,79 @@
+import AppKit
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+@main
+struct CopperlineApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @State private var studio: Studio
+
+    init() {
+        let args = CommandLine.arguments
+        if args.contains("--selftest") { exit(SelfTest.run() ? 0 : 1) }
+        if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
+            exit(Snapshot.run(into: URL(fileURLWithPath: args[i + 1])) ? 0 : 1)
+        }
+        _studio = State(initialValue: Studio())
+    }
+
+    var body: some Scene {
+        Window("Copperline", id: "main") {
+            ContentView()
+                .environment(studio)
+                .frame(minWidth: 1020, minHeight: 690)
+                .onOpenURL { url in
+                    do { studio.load(try Rig.read(from: url)) } catch { studio.notice = error.localizedDescription }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    studio.audio.stop()
+                    studio.persist()
+                }
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1220, height: 800)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("Otwórz preset…") { studio.openPreset() }.keyboardShortcut("o")
+                Button("Zapisz preset…") { studio.savePreset() }.keyboardShortcut("s")
+            }
+            CommandMenu("Odsłuch") {
+                Button(studio.audio.running ? "Zatrzymaj odsłuch" : "Włącz odsłuch") { studio.toggleMonitor() }.keyboardShortcut("r")
+                Button(studio.bypass ? "Wyłącz bypass" : "Bypass") { studio.toggleBypass() }.keyboardShortcut("b")
+            }
+        }
+    }
+}
+
+/// Off-screen renders of the main screens for review and CI artifacts.
+@MainActor enum Snapshot {
+    static func run(into folder: URL) -> Bool {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let size = CGSize(width: 1220, height: 800)
+        let main = Studio(restore: false)
+        var ok = render(ContentView().environment(main), size: size, to: folder.appendingPathComponent("macos-main.png"))
+        let fuzz = Studio(restore: false)
+        if let t = Catalog.shared.tones.firstIndex(where: { $0.name == "Lamp Smoke" }) { fuzz.load(Rig.factory(t)); fuzz.selected = 1 }
+        ok = render(ContentView().environment(fuzz), size: size, to: folder.appendingPathComponent("macos-fuzz.png")) && ok
+        ok = render(PresetBrowser().environment(main), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets.png")) && ok
+        main.audio.refreshDevices()
+        ok = render(AudioSettings().environment(main), size: CGSize(width: 560, height: 640), to: folder.appendingPathComponent("macos-audio.png")) && ok
+        ok = render(EffectPicker { _ in }, size: CGSize(width: 300, height: 600), to: folder.appendingPathComponent("macos-picker.png")) && ok
+        let empty = Studio(restore: false)
+        empty.load(Rig(name: "Pusty łańcuch", master: -6, pedals: []))
+        ok = render(ContentView().environment(empty), size: CGSize(width: 1020, height: 690), to: folder.appendingPathComponent("macos-compact-empty.png")) && ok
+        print(ok ? "Snapshots written to \(folder.path)" : "Snapshot failed")
+        return ok
+    }
+
+    static func render<V: View>(_ view: V, size: CGSize, to url: URL) -> Bool {
+        let renderer = ImageRenderer(content: view.environment(\.snapshot, true).frame(width: size.width, height: size.height))
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return false }
+        let rep = NSBitmapImageRep(cgImage: image)
+        guard let png = rep.representation(using: .png, properties: [:]) else { return false }
+        return (try? png.write(to: url)) != nil
+    }
+}

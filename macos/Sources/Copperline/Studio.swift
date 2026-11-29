@@ -1,0 +1,131 @@
+import AppKit
+import AVFoundation
+import Foundation
+import Observation
+import UniformTypeIdentifiers
+
+/// Everything the window edits: the rig, the selection and the audio engine.
+@Observable final class Studio {
+    var rig: Rig
+    var selected: Int?
+    var dirty = false
+    var bypass = false
+    var notice: String?
+    let audio = Audio()
+
+    var folder: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Copperline", isDirectory: true)
+    }
+    var factoryIndex: Int? { Catalog.shared.tones.firstIndex { $0.name == rig.name } }
+    var bankLabel: String {
+        guard let i = factoryIndex else { return "Własny preset" }
+        return Catalog.shared.tones[i].pedals.isEmpty ? "Pusty łańcuch" : "Preset · " + Catalog.shared.tones[i].bank
+    }
+    var current: Pedal? { selected.flatMap { rig.pedals.indices.contains($0) ? rig.pedals[$0] : nil } }
+
+    init(restore: Bool = true) {
+        rig = Rig.factory(0)
+        guard restore else { selected = rig.pedals.count > 1 ? 1 : 0; return }
+        let session = folder.appendingPathComponent("session.copper")
+        if let saved = try? Rig.read(from: session) { rig = saved }
+        if let data = try? Data(contentsOf: folder.appendingPathComponent("audio.json")),
+           let choice = try? JSONDecoder().decode(AudioChoice.self, from: data) { audio.choice = choice }
+        selected = rig.pedals.isEmpty ? nil : min(1, rig.pedals.count - 1)
+        audio.refreshDevices()
+        audio.publish(rig: rig, bypass: bypass)
+    }
+
+    func persist() {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? rig.write(to: folder.appendingPathComponent("session.copper"))
+        if let data = try? JSONEncoder().encode(audio.choice) { try? data.write(to: folder.appendingPathComponent("audio.json")) }
+    }
+
+    // MARK: Editing. Every change goes straight to the engine.
+    func changed() { dirty = true; publish() }
+    func publish() { audio.publish(rig: rig, bypass: bypass) }
+
+    func set(_ index: Int, dial: Int, to value: Double) {
+        guard rig.pedals.indices.contains(index) else { return }
+        let d = rig.pedals[index].type.dials[dial]
+        let v = d.snap(value)
+        guard rig.pedals[index].values[dial] != v else { return }
+        rig.pedals[index].values[dial] = v
+        changed()
+    }
+    func toggle(_ index: Int) { guard rig.pedals.indices.contains(index) else { return }; rig.pedals[index].enabled.toggle(); changed() }
+    func add(kind: Int) {
+        guard rig.pedals.count < Rig.limit else { return }
+        let at = (selected ?? rig.pedals.count - 1) + 1
+        rig.pedals.insert(Pedal(kind: kind), at: min(at, rig.pedals.count))
+        selected = min(at, rig.pedals.count - 1)
+        changed()
+    }
+    func duplicate() {
+        guard let i = selected, rig.pedals.count < Rig.limit else { return }
+        rig.pedals.insert(rig.pedals[i].duplicate(), at: i + 1); selected = i + 1; changed()
+    }
+    func remove() {
+        guard let i = selected else { return }
+        rig.pedals.remove(at: i)
+        selected = rig.pedals.isEmpty ? nil : min(i, rig.pedals.count - 1)
+        changed()
+    }
+    func move(_ step: Int) {
+        guard let i = selected, rig.pedals.indices.contains(i + step) else { return }
+        rig.pedals.swapAt(i, i + step); selected = i + step; changed()
+    }
+    func setMaster(_ db: Double) { rig.master = min(6, max(-60, (db * 2).rounded() / 2)); changed() }
+    func toggleBypass() { bypass.toggle(); publish() }
+
+    func load(_ next: Rig) {
+        rig = next; dirty = false; bypass = false
+        selected = rig.pedals.isEmpty ? nil : 0
+        publish()
+    }
+
+    // MARK: Files
+    static let presetType = UTType(filenameExtension: "copper") ?? .xml
+
+    func openPreset() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [Studio.presetType]
+        panel.title = "Otwórz preset Copperline"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { load(try Rig.read(from: url)) } catch { notice = error.localizedDescription }
+    }
+    func savePreset() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [Studio.presetType]
+        panel.nameFieldStringValue = rig.name
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let old = rig.name
+        rig.name = url.deletingPathExtension().lastPathComponent
+        do { try rig.write(to: url); dirty = false } catch { rig.name = old; notice = error.localizedDescription }
+    }
+    func loadImpulse() {
+        guard let i = selected, rig.pedals[i].kind == 4 else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.wav]
+        panel.title = "Odpowiedź impulsowa kolumny"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { rig.pedals[i].ir = try Impulse.wav(url); changed() } catch { notice = error.localizedDescription }
+    }
+    func clearImpulse() { guard let i = selected else { return }; rig.pedals[i].ir = nil; changed() }
+
+    /// Starts or stops monitoring. Input needs the microphone permission first.
+    func toggleMonitor() {
+        if audio.running { audio.stop(); return }
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: audio.start(rig: rig, bypass: bypass)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .audio) { granted in
+                DispatchQueue.main.async {
+                    if granted { self.audio.start(rig: self.rig, bypass: self.bypass) } else { self.notice = Studio.denied }
+                }
+            }
+        default: notice = Studio.denied
+        }
+    }
+    static let denied = "Copperline nie ma dostępu do wejścia audio. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Mikrofon."
+}
