@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 320" width="1280" height="320">
  <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2E2018"/><stop offset=".5" stop-color="#1A1A1E"/><stop offset="1" stop-color="#111215"/></linearGradient>
-  <linearGradient id="str" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1280" y2="0"><stop offset=".62" stop-color="#E7B48C" stop-opacity="0"/><stop offset=".86" stop-color="#E7B48C" stop-opacity=".5"/><stop offset="1" stop-color="#E7B48C" stop-opacity=".25"/></linearGradient>
-  <linearGradient id="word" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4EA"/><stop offset="1" stop-color="#EBD9C9"/></linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F3F0EA"/><stop offset="1" stop-color="#E8E3DA"/></linearGradient>
+  <linearGradient id="str" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1280" y2="0"><stop offset=".82" stop-color="#1C1B19" stop-opacity="0"/><stop offset=".95" stop-color="#1C1B19" stop-opacity=".5"/><stop offset="1" stop-color="#1C1B19" stop-opacity=".3"/></linearGradient>
+  <linearGradient id="word" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1C1B19"/><stop offset="1" stop-color="#1C1B19"/></linearGradient>
  </defs>
  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
+ <rect x=".75" y=".75" width="1278.5" height="318.5" rx="27.25" fill="none" stroke="#D6D0C4" stroke-width="1.5"/>
  <g stroke="url(#str)"><line x1="0" y1="92" x2="1280" y2="92" stroke-width="1.2"/><line x1="0" y1="120" x2="1280" y2="120" stroke-width="1.4"/><line x1="0" y1="148" x2="1280" y2="148" stroke-width="1.8"/><line x1="0" y1="176" x2="1280" y2="176" stroke-width="2"/><line x1="0" y1="204" x2="1280" y2="204" stroke-width="2.4"/><line x1="0" y1="232" x2="1280" y2="232" stroke-width="2.8"/></g>
  <image x="72" y="64" width="192" height="192" xlink:href="copperline-icon-512.png"/>
  <text x="300" y="178" font-family="Avenir Next" font-weight="600" font-size="96" fill="url(#word)" letter-spacing="-1">Copperline</text>
- <text x="304" y="226" font-family="Avenir Next" font-weight="500" font-size="30" fill="#E9B591" letter-spacing="1">Procesor efektów gitarowych · 2.0</text>
+ <text x="304" y="226" font-family="Avenir Next" font-weight="500" font-size="30" fill="#5F5B53" letter-spacing="1">Procesor efektów gitarowych · Windows i macOS</text>
 </svg>
