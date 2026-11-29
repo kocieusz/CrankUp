@@ -31,6 +31,20 @@ jobs:
           & $iscc /Q "/DAppVersion=$version" windows\installer\copperline.iss
           if ($LASTEXITCODE) { throw 'Installer build failed.' }
           Get-ChildItem dist
+      - name: Installer smoke test
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist\*-Windows-Setup.exe | Select-Object -First 1).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'CopperlineInstall'
+          $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup exited with $($p.ExitCode)" }
+          foreach ($f in 'Copperline.exe','CopperDSP.dll','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Installer did not place $f" } }
+          $ui = Start-Process (Join-Path $dir 'Copperline.exe') -ArgumentList "--ui-test $env:RUNNER_TEMP\installed.png" -Wait -PassThru
+          if ($ui.ExitCode) { Get-Content "$env:RUNNER_TEMP\installed.png.log"; throw 'The installed app failed its UI test.' }
+          Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
+          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $dir 'Copperline.exe')); $i++) { Start-Sleep 1 }
+          if (Test-Path (Join-Path $dir 'Copperline.exe')) { throw 'Uninstall left the program behind.' }
+          Write-Host 'Installer: silent install, UI test of the installed app and uninstall passed.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
