@@ -515,6 +515,15 @@ class App {
         bmp.Render(background);bmp.Render(root);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(path))png.Save(f);
     }
     static void Press(Button button){button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent,button));}
+    // Let pending resize, layout and render work run, as it would between frames for a user.
+    void Settle(){win.UpdateLayout();win.Dispatcher.Invoke(DispatcherPriority.Background,new Action(()=>{}));win.UpdateLayout();}
+    void TitleFits(){
+        var title=Get<TextBlock>("EffectTitle");
+        var text=new FormattedText(title.Text,System.Globalization.CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
+            new Typeface(title.FontFamily,title.FontStyle,title.FontWeight,title.FontStretch),title.FontSize,Brushes.Black,
+            VisualTreeHelper.GetDpi(title).PixelsPerDip);
+        if(title.ActualWidth+0.5<text.WidthIncludingTrailingWhitespace)throw new Exception("Editor title trimmed: "+title.Text);
+    }
     void VerifyLayout(){
         win.UpdateLayout();
         var root=(FrameworkElement)win.Content;var rack=Get<Border>("RackPanel");var editor=Get<Border>("EditPanel");
@@ -611,8 +620,8 @@ class App {
         Press(Get<Button>("ThemeLight"));if(theme!="light"||darkTheme)throw new Exception("Light appearance button");
         // Documentation images: Thrash Rhythm with Distortion selected, full size at 2x, both appearances.
         SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Thrash Rhythm")));chain.SelectedIndex=1;
-        win.Width=1236;win.Height=839;win.UpdateLayout();Picture(win,screenshot+".showcase.png",2);
-        theme="dark";ApplyTheme();win.UpdateLayout();Picture(win,screenshot+".showcase-dark.png",2);
+        win.Width=1236;win.Height=839;Settle();TitleFits();Picture(win,screenshot+".showcase.png",2);
+        theme="dark";ApplyTheme();Settle();TitleFits();Picture(win,screenshot+".showcase-dark.png",2);
         theme="light";ApplyTheme();
         win.Close();
     }

@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest_release-0C7F79?style=for-the-badge"></a>
+  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest_release-0C7F79?style=for-the-badge&labelColor=1C1B19"></a>
 </p>
 
 <p align="center">
