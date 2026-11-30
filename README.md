@@ -6,7 +6,7 @@ Copperline is a guitar effects processor for **Windows 10/11 x64** and **macOS 1
 
 | Windows | macOS |
 | --- | --- |
-| ![Copperline on Windows](./docs/copperline-windows.png) | ![Copperline on macOS](./docs/copperline-macos.png) |
+| ![Copperline on Windows, light appearance](./docs/copperline-windows.png) | ![Copperline on macOS, dark appearance](./docs/copperline-macos.png) |
 
 ## Getting started
 
@@ -32,7 +32,9 @@ The signal flows from **IN** to **OUT** through the modules on the signal path. 
 
 Drag a knob up or down. Hold **Shift** for fine control, or use the arrow keys. Double-click restores the default. The **On / Bypassed** switch bypasses a single module; **Bypass** compares the whole chain with your dry guitar at the same master level.
 
-**Presets**, **Open** and **Save** sit next to the preset name. An orange dot after the name means unsaved changes.
+**Presets**, **Open** and **Save** sit next to the preset name. A sea-green dot after the name means unsaved changes. The round power button on each tile switches that effect on or off without selecting it.
+
+The three icons in the top bar choose the appearance: follow the system, light or dark. Copperline remembers the choice. On macOS it is also under **View → Appearance**.
 
 ## Effects
 
@@ -122,7 +124,7 @@ Version 1.5 is kept on the [`copperline-1.5`](../../tree/copperline-1.5) branch.
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.1.0
+macos/bundle.sh 2.2.0
 ```
 
 The app and DMG land in `dist/`. During development you can run `swift run --package-path macos Copperline`.
@@ -131,7 +133,7 @@ The tests cover:
 
 - **EffectTests:** zero-latency dry paths, oversampler passband and image rejection, Fuzz and Distortion aliasing, stability at every parameter corner at five sample rates, click-free switching, plate decay time and stereo image, loudness and CPU cost. They run on both systems.
 - **ToneProbe:** renders every factory tone at three input levels and enforces a loudness budget.
-- **Windows:** convolution against direct computation, concurrent chain edits, a simulated ASIO driver, sample format conversion, presets, and an interface test with screenshots.
+- **Windows:** convolution against direct computation, concurrent chain edits, a simulated ASIO driver, sample format conversion, presets, and an interface test with light and dark screenshots.
 - **macOS:**
   - `Copperline --selftest` checks the catalogue, icons, preset round trips and WAV import.
   - `HostCheck` runs the CoreAudio host silently at 32, 64 and 128 samples.

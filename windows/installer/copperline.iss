@@ -1,7 +1,7 @@
 ; Copperline installer for Windows 10/11 x64 (Inno Setup 6).
-; Built by GitHub Actions: ISCC /DAppVersion=2.1.0 windows\installer\copperline.iss
+; Built by GitHub Actions: ISCC /DAppVersion=2.2.0 windows\installer\copperline.iss
 #ifndef AppVersion
-  #define AppVersion "2.1.0"
+  #define AppVersion "2.2.0"
 #endif
 
 [Setup]
