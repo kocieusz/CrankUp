@@ -1,133 +1,140 @@
 ![Copperline](./brand/copperline-banner.png)
 
-Copperline to procesor efektów gitarowych na **Windows 10/11 x64** i **macOS 14+**. Obie wersje mają ten sam silnik DSP w C++17, te same efekty i te same presety. Na Windows interfejs jest w WPF, a dźwięk idzie przez ASIO. Na macOS interfejs jest w SwiftUI, a dźwięk idzie przez CoreAudio.
+Copperline is a guitar effects processor for **Windows 10/11 x64** and **macOS 14+**. Both versions share one C++17 DSP engine, the same effects and the same presets. On Windows the interface is WPF and audio runs through ASIO. On macOS the interface is SwiftUI and audio runs through CoreAudio.
 
-**[Pobierz najnowszą wersję](../../releases/latest)**. Do wyboru jest instalator Windows (`…-Windows-Setup.exe`) i obraz dysku dla macOS (`…-macOS.dmg`, Apple Silicon i Intel).
+**[Download the latest release](../../releases/latest)**: a Windows installer (`…-Windows-Setup.exe`) and a macOS disk image (`…-macOS.dmg`, Apple Silicon and Intel).
 
 | Windows | macOS |
 | --- | --- |
-| ![Copperline na Windows](./docs/copperline-windows.png) | ![Copperline na macOS](./docs/copperline-macos.png) |
+| ![Copperline on Windows](./docs/copperline-windows.png) | ![Copperline on macOS](./docs/copperline-macos.png) |
 
-## Pierwsze uruchomienie
+## Getting started
 
-### Windows z Focusrite Scarlett Solo
+### Windows with a Focusrite Scarlett Solo
 
-1. Uruchom instalator. Nie wymaga on uprawnień administratora. Jeśli SmartScreen ostrzeże o nieznanym wydawcy, kliknij **Więcej informacji → Uruchom mimo to**.
-2. Zainstaluj sterownik [Focusrite USB ASIO](https://downloads.focusrite.com/focusrite). Podłącz gitarę do gniazda jack 6,35 mm w Solo i włącz **INST**. Wyłącz **Direct Monitor**, aby słyszeć gitarę przez efekty.
-3. W **Ustawienia audio** wybierz **Focusrite USB ASIO** i wejście gitary. W Solo 3. generacji gitara trafia na **wejście 2**, a w 4. generacji na **wejście 1**. Dla słuchawek w Solo kliknij **Szybki odsłuch ASIO**. Skrót ustawia wyjście ASIO 1/2 i bufor 32 próbek. Przy trzaskach wybierz 64 lub 128.
-4. Kliknij **Zastosuj**, potem **Włącz odsłuch**. Zacznij od niewielkiej głośności słuchawek.
+1. Run the installer. It does not need administrator rights. If SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
+2. Install the [Focusrite USB ASIO](https://downloads.focusrite.com/focusrite) driver. Plug the guitar into the Solo's 1/4" jack and switch on **INST**. Turn off **Direct Monitor** so you hear the guitar through the effects.
+3. In **Audio Settings**, choose **Focusrite USB ASIO** and the guitar input. On a 3rd-gen Solo the guitar is on **input 2**, on a 4th-gen Solo on **input 1**. For headphones on the Solo, click **Fast ASIO Monitoring**: it selects ASIO outputs 1/2 and a 32-sample buffer. If you hear crackles, choose 64 or 128.
+4. Click **Apply**, then **Start Monitoring**. Start with the headphone volume low.
 
 ### macOS
 
-1. Otwórz plik DMG i przeciągnij **Copperline** do folderu Aplikacje.
-2. Aplikacja nie jest notaryzowana przez Apple, więc przy pierwszym uruchomieniu macOS ją zablokuje. Wtedy otwórz **Ustawienia systemowe → Prywatność i ochrona** i kliknij **Otwórz mimo to**.
-3. W **Ustawienia audio** wybierz interfejs jako wejście i wyjście, potem kanał gitary (Scarlett Solo 3. generacji: **IN 2**) i bufor 32 próbek.
-4. Kliknij **Włącz odsłuch** (lub spację) i zezwól na dostęp do wejścia audio.
+1. Open the DMG and drag **Copperline** into Applications.
+2. The app is not notarised by Apple, so macOS blocks the first launch. When it does, open **System Settings → Privacy & Security** and click **Open Anyway**.
+3. In **Audio Settings**, choose your interface for both input and output, then the guitar channel (3rd-gen Scarlett Solo: **IN 2**) and a 32-sample buffer.
+4. Click **Start Monitoring** (or press Space) and allow access to audio input.
 
-Najkrótszą drogę dają wejście i wyjście tego samego interfejsu: jedno wywołanie CoreAudio odbiera gitarę i oddaje przetworzony sygnał. Jeśli wybierzesz różne urządzenia, np. interfejs na wejściu i słuchawki AirPods na wyjściu, Copperline połączy je w prywatne urządzenie zbiorcze z kompensacją dryfu zegara. Odsłuch zadziała, ale z większym opóźnieniem wyjścia.
+Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, Copperline joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
 
-## Interfejs
+## Interface
 
-Sygnał płynie od **IN** do **OUT** przez kolejne moduły na ścieżce sygnału. Kliknij moduł, aby edytować go w panelu pod spodem. **+ Dodaj efekt** wstawia nowy moduł za zaznaczonym. Łańcuch mieści do 24 modułów, w tym kilka egzemplarzy tego samego efektu. Strzałki, **Powiel** i **Usuń** pod ścieżką zmieniają kolejność, kopiują i usuwają moduł. Klawisz Delete usuwa moduł, a na Windows Alt+strzałki przesuwają go w łańcuchu.
+The signal flows from **IN** to **OUT** through the modules on the signal path. Click a module to edit it in the panel below. **+ Add Effect** inserts a new module after the selected one. A chain holds up to 24 modules, including several of the same effect. The arrows, **Duplicate** and **Remove** under the path reorder, copy and delete modules. Delete removes a module, and on Windows Alt+arrow keys move it.
 
-Przeciągnij gałkę w górę lub w dół. Przytrzymaj **Shift**, aby zmniejszyć czułość, albo użyj strzałek na klawiaturze. Dwuklik przywraca wartość domyślną. Przełącznik **Włączony / Ominięty** wyłącza pojedynczy moduł, a **Bypass** porównuje cały łańcuch z czystą gitarą przy tym samym poziomie Master.
+Drag a knob up or down. Hold **Shift** for fine control, or use the arrow keys. Double-click restores the default. The **On / Bypassed** switch bypasses a single module; **Bypass** compares the whole chain with your dry guitar at the same master level.
 
-## Efekty
+**Presets**, **Open** and **Save** sit next to the preset name. An orange dot after the name means unsaved changes.
 
-| Efekt | Opis |
+## Effects
+
+| Effect | What it does |
 | --- | --- |
-| Noise Gate | Redukcja szumu między frazami, regulowany próg i czas zamykania |
-| Compressor | Wyrównanie dynamiki, wspólna detekcja stereo |
-| Overdrive | Asymetryczny przester lub boost przed wzmacniaczem |
-| **Fuzz** | Dwa kaskadowe stopnie diodowego obcinania, klasyczny układ barwy z wycięciem środka i regulacja środka. Ośmiokrotne nadpróbkowanie i antyaliasing ADAA utrzymują aliasy w okolicach −90 dB |
-| Amp Head | Dwustopniowy wzmacniacz z przesterowaniem i regulacją barwy |
-| Cabinet | Wbudowana odpowiedź kolumny 4×12 lub własny IR WAV |
-| Three Band EQ | Regulacja basu, środka i góry |
-| **Auto-Wah** | Rezonansowy filtr sterowany siłą uderzenia, od mięsistego filtra dolnoprzepustowego do nosowego wah |
-| Stereo Chorus | Modulowane opóźnienie z przesunięciem fazy między kanałami |
-| **Phaser** | Cztery przesuwniki fazy ze sprzężeniem rozwiązanym bez opóźnienia. Filtr w pętli nie pozwala rezonansowi dudnić w basie |
-| **Flanger** | Krótkie modulowane opóźnienie z interpolacją Hermite’a. Dodatnie lub ujemne sprzężenie przy stałej głośności |
-| **Lamp Vibe** | Cztery fotorezystorowe stopnie fazowe z modelem żarówki. Tryb chorus przy Mix 50%, vibrato przy 100% |
-| Tremolo | Modulacja głośności |
-| Tape Echo | Echo z przyciemnianiem kolejnych powtórzeń |
-| Room Reverb | Przestrzenny pogłos stereo |
-| **Plate Reverb** | Gęsty pogłos płytowy z modulowaną dyfuzją, pre-delay i podciętym dołem. Po wyłączeniu ogon wybrzmiewa do końca |
+| Noise Gate | Removes noise between phrases, with adjustable threshold and release |
+| Compressor | Evens out dynamics with stereo-linked detection |
+| Auto-Wah | Resonant filter driven by picking strength, from a thick low-pass envelope filter to a nasal wah |
+| Overdrive | Asymmetric drive or a boost in front of the amp |
+| **Distortion** | Op-amp distortion with silicon-diode clipping. **Tight** cuts the lows before the gain stage for fast palm-muted riffs. The stage's bandwidth narrows as gain rises, as in a real op-amp. Eightfold oversampled with anti-aliasing |
+| Fuzz | Two cascaded diode clipping stages, the classic scooped tone stack and a mid control. Eightfold oversampled with anti-aliasing |
+| Amp Head | Two-stage amplifier with gain and tone controls |
+| Cabinet | Built-in 4×12 response or your own WAV impulse |
+| Three Band EQ | Bass, middle and treble |
+| Stereo Chorus | Modulated delays with phase offset between channels |
+| Phaser | Four allpass stages with zero-delay feedback; a filter in the loop keeps resonance out of the bass |
+| Flanger | Short modulated delay with Hermite interpolation; positive or negative feedback at constant loudness |
+| Lamp Vibe | Four photocell phase stages driven by a modelled light bulb; chorus at 50% mix, vibrato at 100% |
+| Tremolo | Volume modulation |
+| Tape Echo | Echo whose repeats grow darker |
+| Room Reverb | Stereo room reverb |
+| Plate Reverb | Dense plate with modulated diffusion, pre-delay and a low cut; the tail rings out when switched off |
 
-Nowe efekty przełączają się płynnym przejściem drugiego rzędu, bez trzasków. Głośność przy ich włączaniu i przy kręceniu gałkami barwy, rezonansu, sprzężenia i miksu jest wyrównana do ±1 dB.
+The newer effects switch with a smooth second-order crossfade, so there are no clicks. Their loudness is matched within ±1 dB across the tone, resonance, feedback and mix controls.
 
-## Presety
+## Presets
 
-**Presety** otwiera listę 48 brzmień w dziewięciu bankach i pusty łańcuch. Każde brzmienie ma wskazówki do gry i kolorowe kwadraty efektów w łańcuchu.
+**Presets** opens 52 tones in ten banks plus an empty chain. Each tone has playing tips and colour chips for the effects in its chain.
 
-| Bank | Brzmienia |
+| Bank | Tones |
 | --- | --- |
-| Melodie wokalu | Neon Vocal · Blinding Lights, Velvet Falsetto, Radio Double, Arena Voice, Amber Legato, Unison Glass, Neon Afterglow, Answering Voice |
-| Kosmos i ambient | Orbital Drift, Pulsar Steps, Europa Ice, Deep Space Swell, Parallax 3:2, Gravity Well, Tidal Relay, Lunar Harmonics, Halo Plate |
-| Clean i groove | Linen & Steel, Pocket Sixteen, Last Table, Split-Coil Chime, Liquid Chords |
-| Blues i crunch | Borderline Breakup, Copper Slide, Dust Bowl Trem, Garage Broadcast, Orange Swirl |
-| Metal i riffy | Gallop ’84, Bay Downstroke, Low String Brake, Doom Lantern, Jet Stream |
-| Indie i vintage | Sunroom Slap, Dotted Wire, Cassette Double, Canyon Twang |
-| Fuzz i psychodelia | Lamp Smoke, Velvet Sustain, Wall of Static, Garage Sputter |
-| Funk i filtry | Quack Sixteen, Talking Lead, Low Envelope, Glass Phase |
-| Klasyczne brzmienia | British Crunch, Glass Chorus, Iron Rhythm, Midnight Lead |
+| Vocal Melodies | Neon Vocal, Velvet Falsetto, Radio Double, Arena Voice, Amber Legato, Unison Glass, Neon Afterglow, Answering Voice |
+| Space & Ambient | Orbital Drift, Pulsar Steps, Europa Ice, Deep Space Swell, Parallax 3:2, Gravity Well, Tidal Relay, Lunar Harmonics, Halo Plate |
+| Clean & Groove | Linen & Steel, Pocket Sixteen, Last Table, Split-Coil Chime, Liquid Chords |
+| Blues & Crunch | Borderline Breakup, Copper Slide, Dust Bowl Trem, Garage Broadcast, Orange Swirl |
+| Metal & Riffs | Gallop ’84, Bay Downstroke, Low String Brake, Doom Lantern, Jet Stream |
+| Thrash | Thrash Rhythm and Machine Downpick for fast downpicked riffs, Twin Harmony Lead for harmonised solos, Clean Interlude for a quiet arpeggiated middle section |
+| Indie & Vintage | Sunroom Slap, Dotted Wire, Cassette Double, Canyon Twang |
+| Fuzz & Psychedelia | Lamp Smoke, Velvet Sustain, Wall of Static, Garage Sputter |
+| Funk & Filters | Quack Sixteen, Talking Lead, Low Envelope, Glass Phase |
+| Classic Tones | British Crunch, Glass Chorus, Iron Rhythm, Midnight Lead |
 
-**Zapisz…** zapisuje preset `.copper`, czyli plik XML z ustawieniami, głośnością i osadzonymi impulsami. Pliki są takie same na obu systemach. Bieżący łańcuch i wybór urządzeń zapisują się przy zamknięciu programu: na Windows w `%LOCALAPPDATA%\Copperline`, na macOS w `~/Library/Application Support/Copperline`.
+**Save** writes a `.copper` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\Copperline`, on macOS in `~/Library/Application Support/Copperline`.
 
-Aby użyć własnej kolumny, zaznacz **Cabinet** i wczytaj **IR WAV**. Import obsługuje PCM 8/16/24/32-bit oraz float 32/64-bit, stereo jest sumowane do mono. Silnik dopasowuje częstotliwość próbkowania i używa pierwszych 4096 próbek, czyli do około 85 ms przy 48 kHz.
+To use your own cabinet, select **Cabinet** and load an **IR WAV**. The importer reads PCM 8/16/24/32-bit and float 32/64-bit and sums stereo to mono. The engine converts the sample rate and uses the first 4096 samples, about 85 ms at 48 kHz.
 
-## Gitara podczas udostępniania ekranu (Windows)
+## Sharing your guitar while screen sharing (Windows)
 
-Włącz odsłuch i kliknij **Dźwięk dla widzów** na górnym pasku. Udostępnij okno **Copperline** z włączonym dźwiękiem w aplikacji do rozmowy. Widzowie dostaną gitarę stereo po całym łańcuchu efektów i regulacji Master.
+Start monitoring and switch on **Stream Audio** in the top bar. Share the **Copperline** window with audio in your call or streaming app. Your audience hears the guitar in stereo after the whole chain and the master level.
 
-- **Szybki odsłuch na Solo.** W polu **Wyjście dla widzów** wybierz wirtualny kabel lub inne wyjście, którego nie słuchasz. Słuchasz przez Solo, a Windows dostaje osobną kopię.
-- **Jeden odsłuch przez Windows.** Odznacz **Zachowaj równoległy odsłuch ASIO**, jeśli chcesz słuchać przez to samo wyjście Windows, z którego korzysta transmisja. Może to zwiększyć opóźnienie w słuchawkach.
-- **Główne wyjście Windows.** Przełącznik pokazuje **Dźwięk dla widzów · auto**, a gitara jest już dostępna do przechwycenia.
+- **Fast monitoring on the Solo.** In **Audience output**, choose a virtual cable or another output you don't listen to. You hear the Solo, and Windows gets a separate copy.
+- **One monitor through Windows.** Untick **Keep parallel ASIO monitoring** to listen through the same Windows output the stream uses. This can add headphone latency.
+- **Main Windows output.** The switch shows **Stream Audio · Auto** and the guitar is already available to capture.
 
-Na macOS dźwięk Copperline trafia do wybranego wyjścia jak w każdej innej aplikacji. Discord, OBS i podobne programy przechwycą go razem z dźwiękiem systemu lub aplikacji.
+On macOS, Copperline's audio goes to the selected output like any other app. Discord, OBS and similar tools capture it with system or app audio.
 
-## Opóźnienie i odczyty
+## Latency
 
-- Silnik działa w wywołaniu zwrotnym sterownika: ASIO na Windows, AUHAL na macOS. Bufory i filtry powstają poza wątkiem audio, a zmiany łańcucha wchodzą na granicy bufora. Parametry i poziomy zmieniają się płynnie.
-- Przy 48 kHz bufor 32 próbek trwa 0,67 ms, a bufor 64 próbek 1,33 ms. Dolny pasek pokazuje faktyczny bufor, łączne opóźnienie zgłoszone przez sterownik, obciążenie DSP i przeciążenia.
-- Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate Reverb i większość starszych efektów odpowiadają już w pierwszej próbce. Fuzz przetwarza sygnał z ośmiokrotnym nadpróbkowaniem przez wielofazowe półpasmowe filtry IIR i opóźnia go o 4,5 próbki (0,09 ms przy 48 kHz). Overdrive i Amp Head używają dwukrotnego nadpróbkowania. Cabinet liczy początek impulsu bez czekania na blok FFT.
-- Na MacBooku Air M4 łańcuch wszystkich nowych efektów z wzmacniaczem i kolumną zajmuje maksymalnie 12% czasu bufora 32 próbek.
+- The engine runs in the driver callback: ASIO on Windows, AUHAL on macOS. Buffers and filters are created off the audio thread, chain changes take effect at a buffer boundary, and parameters and levels change smoothly.
+- At 48 kHz a 32-sample buffer lasts 0.67 ms, and a 64-sample buffer lasts 1.33 ms.
+- Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate Reverb and most of the original effects respond on the very first sample. Distortion and Fuzz process at eight times the sample rate through polyphase IIR half-band filters, which delays the signal by 4.5 samples (0.09 ms at 48 kHz). Overdrive and Amp Head use twofold oversampling. Cabinet computes the start of the impulse without waiting for an FFT block.
+- On a MacBook Air M4, a chain of all the newer effects plus amp and cabinet takes at most 12% of a 32-sample buffer.
 
-Jeśli miernik wejścia nie reaguje, wybierz ręcznie kanał gitary w **Ustawienia audio**. Jeśli wejście reaguje, a w słuchawkach jest cisza, sprawdź miernik wyjścia, regulator Master i głośność interfejsu. Jeśli słychać jednocześnie czystą i przetworzoną gitarę, wyłącz Direct Monitor.
+If the input meter doesn't move, choose the guitar channel by hand in **Audio Settings**. If the input moves but the headphones are silent, check the output meter, the master fader and the interface volume. If you hear the dry and processed guitar together, turn off Direct Monitor.
 
-## Struktura repozytorium
+## Repository
 
-| Folder | Zawartość |
+| Folder | Contents |
 | --- | --- |
-| `engine/` | Wspólny silnik DSP w C++17 (`dsp.hpp`, `effects.hpp`, `convolution.hpp`) i przenośne testy jakości (`tests/`) |
-| `shared/catalog.xml` | Efekty, ich parametry i presety fabryczne. Plik jest jedynym źródłem tych danych dla obu aplikacji |
-| `windows/` | Host ASIO/WASAPI (`CopperDSP.dll`), aplikacja WPF, testy, `build.ps1` i skrypt instalatora Inno Setup |
-| `macos/` | Pakiet Swift: host CoreAudio (`CopperHost`), aplikacja SwiftUI, `HostCheck` i `bundle.sh` do budowy aplikacji oraz DMG |
-| `brand/` | Logo i ikony (SVG, PNG, ICNS) |
-| `docs/` | Zrzuty ekranu |
+| `engine/` | Shared C++17 DSP engine (`dsp.hpp`, `effects.hpp`, `convolution.hpp`) and portable quality tests (`tests/`) |
+| `shared/catalog.xml` | Effects, their controls and the factory tones: the single source of this data for both apps |
+| `windows/` | ASIO/WASAPI host (`CopperDSP.dll`), WPF app, tests, `build.ps1` and the Inno Setup installer script |
+| `macos/` | Swift package: CoreAudio host (`CopperHost`), SwiftUI app, `HostCheck` and `bundle.sh` for the app and DMG |
+| `brand/` | Logo and icons (SVG, PNG, ICNS) |
+| `docs/` | Screenshots |
 
-Wersja 1.5 jest zachowana na gałęzi [`copperline-1.5`](../../tree/copperline-1.5).
+Version 1.5 is kept on the [`copperline-1.5`](../../tree/copperline-1.5) branch.
 
-## Budowanie i testy
+## Building and testing
 
-**Windows** wymaga Visual Studio z C++ x64, Windows SDK i zestawu referencyjnego .NET Framework 4.8:
+**Windows** needs Visual Studio with C++ x64, the Windows SDK and the .NET Framework 4.8 reference assemblies:
 
 ```powershell
 .\windows\build.ps1 -Tests
 ```
 
-**macOS** wymaga Xcode 16 lub nowszego:
+**macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.0.0
+macos/bundle.sh 2.1.0
 ```
 
-Aplikacja i DMG trafiają do `dist/`. Podczas pracy możesz użyć `swift run --package-path macos Copperline`.
+The app and DMG land in `dist/`. During development you can run `swift run --package-path macos Copperline`.
 
-Testy sprawdzają:
+The tests cover:
 
-- **EffectTests:** tor suchy bez opóźnienia, płaskie pasmo i tłumienie obrazów nadpróbkowania, aliasing fuzza, stabilność w skrajnych ustawieniach przy pięciu częstotliwościach próbkowania, przełączanie bez trzasków, czas i obraz stereo pogłosu płytowego, głośność i koszt obliczeń. Działają na obu systemach.
-- **ToneProbe:** renderuje wszystkie presety fabryczne przy trzech poziomach sygnału i pilnuje budżetu głośności.
-- **Windows:** splot w porównaniu z bezpośrednim obliczeniem, równoległa edycja łańcucha, symulowany sterownik ASIO, konwersje próbek, presety i test interfejsu ze zrzutami ekranu.
-- **macOS:** `Copperline --selftest` sprawdza katalog, ikony, zapis i odczyt presetów oraz import WAV. `HostCheck` uruchamia host CoreAudio z ciszą przy buforach 32, 64 i 128 próbek. `Copperline --snapshot <folder>` renderuje ekrany.
+- **EffectTests:** zero-latency dry paths, oversampler passband and image rejection, Fuzz and Distortion aliasing, stability at every parameter corner at five sample rates, click-free switching, plate decay time and stereo image, loudness and CPU cost. They run on both systems.
+- **ToneProbe:** renders every factory tone at three input levels and enforces a loudness budget.
+- **Windows:** convolution against direct computation, concurrent chain edits, a simulated ASIO driver, sample format conversion, presets, and an interface test with screenshots.
+- **macOS:**
+  - `Copperline --selftest` checks the catalogue, icons, preset round trips and WAV import.
+  - `HostCheck` runs the CoreAudio host silently at 32, 64 and 128 samples.
+  - `Copperline --snapshot <folder>` renders the screens.
 
-Workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) uruchamia to wszystko przy każdym pushu na Windows i macOS. Instalatory i zrzuty ekranu zostają jako artefakty. Wypchnięcie tagu `v*`, np. `v2.0.1`, publikuje oba instalatory jako nowy release.
+The [`.github/workflows/build.yml`](.github/workflows/build.yml) workflow runs all of this on Windows and macOS for every push. Each run also installs and uninstalls the Windows installer, and keeps both installers and the screenshots as artifacts. Pushing a `v*` tag, for example `v2.1.1`, publishes both installers as a release.

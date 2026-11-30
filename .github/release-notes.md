@@ -1,14 +1,15 @@
-Procesor efektów gitarowych na **Windows** (ASIO) i **macOS** (CoreAudio). Obie wersje używają tego samego silnika DSP i tych samych presetów.
+A guitar effects processor for **Windows** (ASIO) and **macOS** (CoreAudio). Both versions share one DSP engine and the same presets.
 
-### Instalacja
+### Install
 
-**Windows 10/11 x64.** Pobierz `Copperline-…-Windows-Setup.exe` i uruchom. Instalator nie wymaga uprawnień administratora. Do odsłuchu potrzebujesz sterownika ASIO x64 swojego interfejsu, np. Focusrite USB ASIO. Windows SmartScreen może ostrzec o nieznanym wydawcy: kliknij **Więcej informacji → Uruchom mimo to**.
+**Windows 10/11 x64.** Download `Copperline-…-Windows-Setup.exe` and run it. It does not need administrator rights. You need the ASIO x64 driver for your interface, such as Focusrite USB ASIO. If SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
 
-**macOS 14 lub nowszy (Apple Silicon i Intel).** Otwórz `Copperline-…-macOS.dmg` i przeciągnij Copperline do folderu Aplikacje. Aplikacja nie jest notaryzowana przez Apple, więc przy pierwszym uruchomieniu macOS ją zablokuje. Wtedy otwórz **Ustawienia systemowe → Prywatność i ochrona** i kliknij **Otwórz mimo to**. Przy pierwszym odsłuchu zezwól na dostęp do wejścia audio (mikrofonu).
+**macOS 14 or later (Apple Silicon and Intel).** Open `Copperline-…-macOS.dmg` and drag Copperline into Applications. The app is not notarised by Apple, so macOS blocks the first launch. When it does, open **System Settings → Privacy & Security** and click **Open Anyway**. Allow access to audio input when you first start monitoring.
 
-### Co zawiera 2.0
+### What's new in 2.1
 
-- Sześć nowych efektów: Fuzz, Auto-Wah, Phaser, Flanger, Lamp Vibe i Plate Reverb. Żaden z nich nie opóźnia suchego sygnału, a Fuzz dodaje tylko 0,09 ms.
-- Nowy wygląd: ścieżka sygnału od IN do OUT i panel edycji z płaskimi gałkami.
-- Wersja na macOS z hostem CoreAudio. Wejście i wyjście obsługuje to samo wywołanie, więc jedynym opóźnieniem jest bufor urządzenia.
-- 48 brzmień w dziewięciu bankach.
+- **Distortion**: op-amp distortion with diode clipping and a **Tight** control for fast palm-muted riffs. It is eightfold oversampled with anti-aliasing and adds only 0.09 ms.
+- **Thrash** bank: two downpicked rhythm tones, a harmonised lead and a clean interlude.
+- English interface, effect descriptions and preset notes. Song and artist names are gone from the presets.
+- A cleaner screen. Presets, Open and Save form one control. The routine status line, module counter and bank caption are gone.
+- A new minimal logo, now at the left edge of the window.

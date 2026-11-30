@@ -66,7 +66,7 @@
    <Grid Width="100" Height="116">
     <Rectangle x:Name="Frame" RadiusX="14" RadiusY="14" Fill="{StaticResource Paper}" Stroke="{StaticResource Ink3}" StrokeThickness="1" StrokeDashArray="4 4"/>
     <StackPanel VerticalAlignment="Center"><TextBlock Text="+" FontSize="24" FontWeight="Light" HorizontalAlignment="Center"/>
-     <TextBlock Text="Dodaj efekt" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
+     <TextBlock Text="Add Effect" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,2,0,0"/></StackPanel>
    </Grid>
    <ControlTemplate.Triggers>
     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Frame" Property="Fill" Value="{StaticResource Well}"/></Trigger>
