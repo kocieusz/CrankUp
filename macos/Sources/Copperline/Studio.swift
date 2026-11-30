@@ -4,6 +4,13 @@ import Foundation
 import Observation
 import UniformTypeIdentifiers
 
+/// Light, dark, or whatever macOS uses.
+enum Appearance: String, CaseIterable {
+    case system, light, dark
+    var title: String { self == .system ? "System" : self == .light ? "Light" : "Dark" }
+    var symbol: String { self == .system ? "circle.lefthalf.filled" : self == .light ? "sun.max" : "moon" }
+}
+
 /// Everything the window edits: the rig, the selection and the audio engine.
 @Observable final class Studio {
     var rig: Rig
@@ -12,6 +19,12 @@ import UniformTypeIdentifiers
     var bypass = false
     var notice: String?
     let audio = Audio()
+    var appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
+        didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance"); Studio.apply(appearance) }
+    }
+    static func apply(_ a: Appearance) {
+        NSApp?.appearance = a == .system ? nil : NSAppearance(named: a == .dark ? .darkAqua : .aqua)
+    }
 
     var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Copperline", isDirectory: true)

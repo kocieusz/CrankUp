@@ -10,17 +10,34 @@ extension Color {
     init(css: String) { self.init(hex: UInt32(css.dropFirst(), radix: 16) ?? 0x999999) }
 }
 
+/// Every colour has a light and a dark value; the window's appearance picks one.
+/// The same tokens drive the Windows app (windows/src/App.cs, Palette).
 enum Palette {
-    static let paper = Color(hex: 0xECE8E0)
-    static let surface = Color(hex: 0xF8F6F1)
-    static let well = Color(hex: 0xE4DFD5)
-    static let line = Color(hex: 0xD6D0C4)
-    static let ink = Color(hex: 0x1C1B19)
-    static let ink2 = Color(hex: 0x5F5B53)
-    static let ink3 = Color(hex: 0x9C968A)
-    static let accent = Color(hex: 0xF2541B)
-    static let accentSoft = Color(hex: 0xFCE3D6)
-    static let clip = Color(hex: 0xD3301F)
+    static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: Double = 1) -> Color {
+        func ns(_ hex: UInt32) -> NSColor {
+            NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+        }
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? ns(dark) : ns(light)
+        })
+    }
+    static let paper = dynamic(0xECE8E0, 0x171716)
+    static let surface = dynamic(0xF8F6F1, 0x1F1F1D)
+    static let raised = dynamic(0xFFFFFF, 0x2A2A27)
+    static let well = dynamic(0xE4DFD5, 0x2E2E2B)
+    static let line = dynamic(0xD6D0C4, 0x363531)
+    static let ink = dynamic(0x1C1B19, 0xEDEAE3)
+    static let ink2 = dynamic(0x5F5B53, 0xABA79E)
+    static let ink3 = dynamic(0x9C968A, 0x78756D)
+    static let accent = dynamic(0x0C7F79, 0x3DBDB3)          // sea green
+    static let accentSoft = dynamic(0xD4ECE9, 0x16302E)
+    static let clip = dynamic(0xD3301F, 0xF0553F)
+    static let onInk = dynamic(0xFBF8F3, 0x171716)           // text on ink-filled buttons
+    static let onAccent = dynamic(0xFFFFFF, 0x0D1F1D)        // text on accent-filled buttons
+    static let disc = dynamic(0xF8F6F1, 0x2C2C29)            // knob face
+    static let discEdge = dynamic(0xCFC8BB, 0x4A4943)
+    static let shadow = dynamic(0x1C1B19, 0x000000)
+    static let glyph = Color(hex: 0x1C1B19)                  // effect glyphs sit on pastel squares in both modes
 }
 
 extension Font {
@@ -63,7 +80,7 @@ struct Pill: ButtonStyle {
             case .plain: hover ? Palette.well : Palette.surface
             case .quiet: hover ? Palette.well : .clear
             }
-            let text: Color = kind == .primary || kind == .ink ? Color(hex: 0xFBF8F3) : Palette.ink
+            let text: Color = kind == .primary ? Palette.onAccent : kind == .ink ? Palette.onInk : Palette.ink
             configuration.label
                 .font(.ui(compact ? 12 : 13, .semibold))
                 .foregroundStyle(text)
@@ -135,7 +152,7 @@ struct Swatch: View {
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
             .fill(Color(css: type.color))
-            .overlay(Glyph(data: type.icon).stroke(Palette.ink, style: StrokeStyle(lineWidth: max(1.3, size / 20), lineCap: .round, lineJoin: .round))
+            .overlay(Glyph(data: type.icon).stroke(Palette.glyph, style: StrokeStyle(lineWidth: max(1.3, size / 20), lineCap: .round, lineJoin: .round))
                 .padding(size * 0.24))
             .frame(width: size, height: size)
     }
@@ -216,9 +233,9 @@ struct Knob: View {
         if fraction > 0.002 { ctx.stroke(arc(min(1, fraction)), with: .color(Palette.accent), style: stroke) }
         let disc = Path(ellipseIn: CGRect(x: c.x - r + 11, y: c.y - r + 11, width: 2 * (r - 11), height: 2 * (r - 11)))
         var shadow = ctx
-        shadow.addFilter(.shadow(color: Color(hex: 0x1C1B19, opacity: 0.18), radius: 4, x: 0, y: 3))
-        shadow.fill(disc, with: .color(Palette.surface))
-        ctx.stroke(disc, with: .color(focused ? Palette.ink : Color(hex: 0xCFC8BB)), lineWidth: focused ? 1.5 : 1)
+        shadow.addFilter(.shadow(color: Palette.shadow.opacity(0.22), radius: 4, x: 0, y: 3))
+        shadow.fill(disc, with: .color(Palette.disc))
+        ctx.stroke(disc, with: .color(focused ? Palette.ink : Palette.discEdge), lineWidth: focused ? 1.5 : 1)
         let a = CGFloat((135 + 270 * fraction) * .pi / 180), inner = r - 11
         var pointer = Path()
         pointer.move(to: CGPoint(x: c.x + cos(a) * inner * 0.25, y: c.y + sin(a) * inner * 0.25))
@@ -288,7 +305,7 @@ struct Switch: View {
             HStack(spacing: 10) {
                 ZStack(alignment: on ? .trailing : .leading) {
                     RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Palette.accent : Palette.well).frame(width: 40, height: 22)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(on ? Color.white : Palette.ink2).frame(width: 16, height: 16).padding(3)
+                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(on ? Palette.onAccent : Palette.ink2).frame(width: 16, height: 16).padding(3)
                 }
                 Text(label).font(.ui(13, .semibold)).foregroundStyle(Palette.ink)
             }

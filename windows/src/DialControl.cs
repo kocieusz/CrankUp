@@ -11,9 +11,9 @@ sealed class DialControl : Slider {
     static SolidColorBrush Paint(byte a,byte r,byte g,byte b) {
         var brush=new SolidColorBrush(System.Windows.Media.Color.FromArgb(a,r,g,b));brush.Freeze();return brush;
     }
-    // Flat knob on paper: line-coloured track, orange value arc, paper disc, ink pointer.
-    static readonly Brush Track=Paint(255,214,208,196),Active=Paint(255,242,84,27),Disc=Paint(255,248,246,241),
-        Edge=Paint(255,207,200,187),Ink=Paint(255,28,27,25),ShadowNear=Paint(34,28,27,25),ShadowFar=Paint(16,28,27,25);
+    // Flat knob: line-coloured track, accent value arc, disc and ink pointer, all from the current theme.
+    static readonly Brush ShadowNear=Paint(40,0,0,0),ShadowFar=Paint(18,0,0,0);
+    Brush Theme(string key){return TryFindResource(key) as Brush??Brushes.Gray;}
     readonly Dial dial;
     readonly Action<double> changed;
     Point origin;double initial;
@@ -47,11 +47,12 @@ sealed class DialControl : Slider {
         dc.DrawRectangle(Brushes.Transparent,null,new Rect(RenderSize));
         double radius=Math.Min(39,Math.Min(ActualWidth/2-4,ActualHeight/2-4));if(radius<12)return;
         var center=new Point(ActualWidth/2,ActualHeight/2);double fraction=Normal(Value);
-        Arc(dc,center,radius,1,Track,4);if(fraction>.002)Arc(dc,center,radius,Math.Min(1,fraction),Active,4);
+        Brush Ink=Theme("Ink");
+        Arc(dc,center,radius,1,Theme("Line"),4);if(fraction>.002)Arc(dc,center,radius,Math.Min(1,fraction),Theme("Accent"),4);
         var disc=radius-11;
         dc.DrawEllipse(ShadowFar,null,new Point(center.X,center.Y+4),disc+2,disc+2);
         dc.DrawEllipse(ShadowNear,null,new Point(center.X,center.Y+2),disc+.5,disc+.5);
-        dc.DrawEllipse(Disc,new Pen(IsKeyboardFocused?Ink:Edge,IsKeyboardFocused?1.5:1),center,disc,disc);
+        dc.DrawEllipse(Theme("Disc"),new Pen(IsKeyboardFocused?Ink:Theme("DiscEdge"),IsKeyboardFocused?1.5:1),center,disc,disc);
         var marker=new Pen(Ink,3){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round};
         dc.DrawLine(marker,At(center,disc*.25,fraction),At(center,disc*.78,fraction));
     }

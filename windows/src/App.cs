@@ -49,8 +49,10 @@ class App {
             StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,Stretch=Stretch.Uniform,Margin=new Thickness(size*.24)};
         return new Border{Width=size,Height=size,CornerRadius=new CornerRadius(size*.27),Background=Color(def.Color),Child=glyph,ToolTip=def.Name};
     }
-    static TextBlock Caps(string s,Brush brush,double size=10.5){
-        return new TextBlock{Text=s.ToUpperInvariant(),FontFamily=Mono,FontSize=size,FontWeight=FontWeights.SemiBold,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};
+    // Text in a theme colour: the key is a colour token, so it follows light and dark mode.
+    static TextBlock Caps(string s,string key,double size=10.5){
+        var t=new TextBlock{Text=s.ToUpperInvariant(),FontFamily=Mono,FontSize=size,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};
+        t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;
     }
     static T ReadView<T>(string name){
         using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline."+name+".xaml"))return (T)XamlReader.Load(stream);
@@ -58,14 +60,49 @@ class App {
     T Get<T>(string name) where T:FrameworkElement{return (T)win.FindName(name);}
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
     // Windows 11 paints the title bar in the paper colour with ink text. Older systems ignore it.
-    static void Chrome(Window w){
-        w.SourceInitialized+=delegate{
-            try{var hwnd=new WindowInteropHelper(w).Handle;int light=0,caption=0x00E0E8EC,text=0x00191B1C,border=0x00C4D0D6;
-                DwmSetWindowAttribute(hwnd,20,ref light,4);DwmSetWindowAttribute(hwnd,35,ref caption,4);
-                DwmSetWindowAttribute(hwnd,36,ref text,4);DwmSetWindowAttribute(hwnd,34,ref border,4);}catch(Exception){}
-        };
+    static void Chrome(Window w){w.SourceInitialized+=delegate{PaintChrome(w);};}
+    static int Colorref(uint argb){return (int)(((argb>>16)&0xFF)|(argb&0xFF00)|((argb&0xFF)<<16));}
+    static void PaintChrome(Window w){
+        try{
+            var hwnd=new WindowInteropHelper(w).Handle;if(hwnd==IntPtr.Zero)return;
+            int dark=darkTheme?1:0,caption=Colorref(Token("Paper")),text=Colorref(Token("Ink")),border=Colorref(Token("Line"));
+            DwmSetWindowAttribute(hwnd,20,ref dark,4);DwmSetWindowAttribute(hwnd,35,ref caption,4);
+            DwmSetWindowAttribute(hwnd,36,ref text,4);DwmSetWindowAttribute(hwnd,34,ref border,4);
+        }catch(Exception){}
+    }
+    // Light and dark values (ARGB) of every colour token; the same palette as the macOS app.
+    static readonly Dictionary<string,uint[]> palette=new Dictionary<string,uint[]>{
+        {"Paper",new uint[]{0xFFECE8E0,0xFF171716}},{"Surface",new uint[]{0xFFF8F6F1,0xFF1F1F1D}},{"Raised",new uint[]{0xFFFFFFFF,0xFF2A2A27}},
+        {"Well",new uint[]{0xFFE4DFD5,0xFF2E2E2B}},{"Line",new uint[]{0xFFD6D0C4,0xFF363531}},{"Ink",new uint[]{0xFF1C1B19,0xFFEDEAE3}},
+        {"Ink2",new uint[]{0xFF5F5B53,0xFFABA79E}},{"Ink3",new uint[]{0xFF9C968A,0xFF78756D}},{"Accent",new uint[]{0xFF0C7F79,0xFF3DBDB3}},
+        {"AccentSoft",new uint[]{0xFFD4ECE9,0xFF16302E}},{"Clip",new uint[]{0xFFD3301F,0xFFF0553F}},{"OnInk",new uint[]{0xFFFBF8F3,0xFF171716}},
+        {"OnAccent",new uint[]{0xFFFFFFFF,0xFF0D1F1D}},{"Disc",new uint[]{0xFFF8F6F1,0xFF2C2C29}},{"DiscEdge",new uint[]{0xFFCFC8BB,0xFF4A4943}},
+        {"Thumb",new uint[]{0xFFDDD7CC,0xFF3E3D38}},{"Hover",new uint[]{0x14000000,0x14FFFFFF}}};
+    static bool darkTheme;
+    string theme="system";
+    static bool SystemDark(){
+        try{using(var k=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")){
+            var v=k==null?null:k.GetValue("AppsUseLightTheme");return v is int&&(int)v==0;}}
+        catch(Exception){return false;}
+    }
+    static uint Token(string key){return palette[key][darkTheme?1:0];}
+    // Swaps the colour tokens; every view refers to them dynamically, so nothing is rebuilt.
+    void ApplyTheme(){
+        darkTheme=theme=="dark"||(theme=="system"&&SystemDark());
+        foreach(var entry in palette){
+            uint c=entry.Value[darkTheme?1:0];
+            var b=new SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(c>>24),(byte)(c>>16),(byte)(c>>8),(byte)c));b.Freeze();
+            Application.Current.Resources[entry.Key]=b;
+        }
+        foreach(Window w in Application.Current.Windows)PaintChrome(w);
+        foreach(var mode in new[]{"System","Light","Dark"}){
+            var b=Get<Button>("Theme"+mode);
+            if(string.Equals(theme,mode,StringComparison.OrdinalIgnoreCase))b.SetResourceReference(Control.BackgroundProperty,"Well");else b.ClearValue(Control.BackgroundProperty);
+        }
+        foreach(var cell in Get<UniformGrid>("Dials").Children.OfType<StackPanel>())foreach(var knob in cell.Children.OfType<DialControl>())knob.InvalidateVisual();
     }
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};}
+    static TextBlock Label(string s,double size,string key){var t=new TextBlock{Text=s,FontSize=size,VerticalAlignment=VerticalAlignment.Center};t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;}
     void Click(string name,Action action){Get<Button>(name).Click+=delegate{Guard(action);};}
     void Guard(Action f){try{f();}catch(Exception e){if(testing)throw;MessageBox.Show(win,e.Message,"Copperline",MessageBoxButton.OK,MessageBoxImage.Information);}}
     static List<KeyValuePair<string,string>> Drivers() {
@@ -99,6 +136,7 @@ class App {
                 shareEndpoint=(string)x.Attribute("shareEndpoint")??shareEndpoint;
                 shareLabel=(string)x.Attribute("shareLabel")??shareLabel;
                 parallelMonitor=(bool?)x.Attribute("parallelMonitor")??true;
+                string savedTheme=(string)x.Attribute("theme");if(savedTheme=="light"||savedTheme=="dark"||savedTheme=="system")theme=savedTheme;
                 int savedBuffer=(int?)x.Attribute("buffer")??32;
                 if(Array.IndexOf(bufferSizes,savedBuffer)>=0)requestedFrames=savedBuffer;
             }
@@ -109,6 +147,11 @@ class App {
                 Move(e.SystemKey==Key.Up||e.SystemKey==Key.Left?-1:1);e.Handled=true;}
             if(e.Key==Key.Delete&&Selected!=null){Remove();e.Handled=true;}};
         Click("Add",AddMenu);Click("Copy",Duplicate);Click("Remove",Remove);Click("Up",()=>Move(-1));Click("Down",()=>Move(1));
+        if(testing)theme="light";
+        Click("ThemeSystem",()=>{theme="system";ApplyTheme();});Click("ThemeLight",()=>{theme="light";ApplyTheme();});Click("ThemeDark",()=>{theme="dark";ApplyTheme();});
+        UserPreferenceChangedEventHandler follow=(s,e)=>{if(theme=="system")win.Dispatcher.BeginInvoke(new Action(ApplyTheme));};
+        SystemEvents.UserPreferenceChanged+=follow;win.Closed+=delegate{SystemEvents.UserPreferenceChanged-=follow;};
+        ApplyTheme();
         Click("Presets",PresetMenu);Click("Open",OpenFile);Click("Save",Save);Click("OnOff",TogglePedal);Click("Device",DeviceDialog);
         Click("Play",()=>{if(playing)Stop();else Start();});
         var share=Get<ToggleButton>("Share");
@@ -127,7 +170,7 @@ class App {
                 new XElement("device",new XAttribute("driver",clsid??""),new XAttribute("input",channel),new XAttribute("outputPair",outputPair),
                     new XAttribute("endpoint",endpoint),new XAttribute("outputLabel",outputLabel),
                     new XAttribute("shareEndpoint",shareEndpoint),new XAttribute("shareLabel",shareLabel),
-                    new XAttribute("parallelMonitor",parallelMonitor),new XAttribute("buffer",requestedFrames)).Save(Path.Combine(folder,"device.xml"));
+                    new XAttribute("parallelMonitor",parallelMonitor),new XAttribute("buffer",requestedFrames),new XAttribute("theme",theme)).Save(Path.Combine(folder,"device.xml"));
             }catch(Exception e){MessageBox.Show(win,e.Message,"Saving session",MessageBoxButton.OK,MessageBoxImage.Information);}};
         Redraw(rig.Pedals.Count>1?1:0);UpdateBypass();Offline(recovery);timer.Start();
     }
@@ -167,21 +210,23 @@ class App {
         Get<Grid>("EditorBody").Visibility=rig.Pedals.Count==0?Visibility.Hidden:Visibility.Visible;
         Title();ShowEditor();Publish();
     }
-    // One module on the signal path: colour square, on/off lamp, name, position and group.
+    // One module on the signal path: colour square, round on/off button, name, position and group.
     FrameworkElement Card(Pedal p,int position){
-        var def=EffectType.All[p.Kind];
-        var tile=new Grid{Opacity=p.Enabled?1:.5};
+        var def=EffectType.All[p.Kind];double faded=p.Enabled?1:.5;
+        var tile=new Grid();
         tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});tile.RowDefinitions.Add(new RowDefinition());
         tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        var swatch=Swatch(def,32);swatch.HorizontalAlignment=HorizontalAlignment.Left;tile.Children.Add(swatch);
-        var led=new Ellipse{Width=9,Height=9,Fill=p.Enabled?Color("#F2541B"):Brushes.Transparent,Stroke=Color(p.Enabled?"#F2541B":"#9C968A"),StrokeThickness=1.5,
-            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,2,0,0),ToolTip=p.Enabled?"On":"Bypassed"};
-        tile.Children.Add(led);
-        var name=Label(def.Name,13.5,Color("#1C1B19"));name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;
+        var swatch=Swatch(def,32);swatch.HorizontalAlignment=HorizontalAlignment.Left;swatch.Opacity=p.Enabled?1:.45;tile.Children.Add(swatch);
+        var power=new Button{Style=(Style)win.FindResource("Power"),Tag=p.Enabled?"on":"off",HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,
+            ToolTip=p.Enabled?"Bypass this effect":"Turn this effect on"};
+        System.Windows.Automation.AutomationProperties.SetName(power,def.Name+(p.Enabled?" on":" bypassed"));
+        power.Click+=delegate{Guard(()=>{rig.Pedals[position].Enabled=!rig.Pedals[position].Enabled;dirty=true;Redraw(chain.SelectedIndex);});};
+        tile.Children.Add(power);
+        var name=Label(def.Name,13.5,"Ink");name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;name.Opacity=faded;
         Grid.SetRow(name,2);tile.Children.Add(name);
-        var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,0)};
-        var number=Caps((position+1).ToString("00"),Color("#5F5B53"),9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
-        var group=Caps(def.Group,Color("#9C968A"),9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
+        var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,0),Opacity=faded};
+        var number=Caps((position+1).ToString("00"),"Ink2",9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
+        var group=Caps(def.Group,"Ink3",9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
         Grid.SetRow(meta,3);tile.Children.Add(meta);
         System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", on":", bypassed"));
         return tile;
@@ -198,7 +243,7 @@ class App {
         Get<TextBlock>("Description").Text=def.About;
         Get<Border>("EffectSwatch").Background=Color(def.Color);Get<System.Windows.Shapes.Path>("EffectGlyph").Data=Geometry.Parse(def.Shape);
         toggle.Content=p.Enabled?"On":"Bypassed";
-        toggle.Background=Color(p.Enabled?"#F2541B":"#E4DFD5");toggle.BorderBrush=p.Enabled?Brushes.White:Color("#5F5B53");
+        toggle.SetResourceReference(Control.BackgroundProperty,p.Enabled?"Accent":"Well");toggle.SetResourceReference(Control.BorderBrushProperty,p.Enabled?"OnAccent":"Ink2");
         toggle.HorizontalContentAlignment=p.Enabled?HorizontalAlignment.Right:HorizontalAlignment.Left;
         knobs.Columns=def.Dials.Length;
         var fine=new StackPanel();
@@ -206,8 +251,8 @@ class App {
         var details=new Expander{Header="FINE CONTROL",Content=fine,Style=(Style)win.FindResource("FineControls")};
         box.Children.Add(details);
         if(p.Kind==4){
-            var heading=Caps("Impulse response",Color("#9C968A"));heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
-            var ir=Label(p.IR==null?"Built-in 4×12 cabinet":p.IR.Name,12.5,Color("#1C1B19"));ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
+            var heading=Caps("Impulse response","Ink3");heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
+            var ir=Label(p.IR==null?"Built-in 4×12 cabinet":p.IR.Name,12.5,"Ink");ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
             var actions=new WrapPanel{Margin=new Thickness(0,8,0,0)};
             var load=new Button{Content="Load IR WAV…",MinHeight=30,Padding=new Thickness(12,0,12,0),FontSize=12};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
             if(p.IR!=null){var clear=new Button{Content="Built-in",Margin=new Thickness(6,0,0,0),MinHeight=30,FontSize=12,Style=(Style)win.FindResource("Quiet")};
@@ -218,11 +263,12 @@ class App {
     void AddParameter(Pedal pedal,int index,UniformGrid knobs,StackPanel fine){
         var d=EffectType.All[pedal.Kind].Dials[index];
         var cell=new StackPanel{Margin=new Thickness(6,0,6,0),Width=108};
-        var name=Caps(d.Name,Color("#5F5B53"),10);
+        var name=Caps(d.Name,"Ink2",10);
         name.Height=28;name.LineHeight=13;name.TextWrapping=TextWrapping.Wrap;name.TextAlignment=TextAlignment.Center;name.VerticalAlignment=VerticalAlignment.Bottom;name.ToolTip=d.Name;
-        var number=new System.Windows.Documents.Run(d.Number(pedal.Values[index])){FontSize=16,FontWeight=FontWeights.SemiBold,Foreground=Color("#1C1B19")};
+        var number=new System.Windows.Documents.Run(d.Number(pedal.Values[index])){FontSize=16,FontWeight=FontWeights.SemiBold};number.SetResourceReference(TextElement.ForegroundProperty,"Ink");
         var readout=new TextBlock{FontFamily=Mono,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,8,0,0)};
-        readout.Inlines.Add(number);readout.Inlines.Add(new System.Windows.Documents.Run(" "+d.Unit){FontSize=10.5,Foreground=Color("#9C968A")});
+        var unit=new System.Windows.Documents.Run(" "+d.Unit){FontSize=10.5};unit.SetResourceReference(TextElement.ForegroundProperty,"Ink3");
+        readout.Inlines.Add(number);readout.Inlines.Add(unit);
         var slider=new Slider{Minimum=d.Log?0:d.Min,Maximum=d.Log?1:d.Max,SmallChange=d.Log?.008:d.Step,LargeChange=d.Log?.08:d.Step*10};
         Func<double,double> toSlider=v=>d.Log?Math.Log(v/d.Min)/Math.Log(d.Max/d.Min):v;
         slider.Value=toSlider(pedal.Values[index]);bool syncing=false;
@@ -236,7 +282,7 @@ class App {
         slider.ToolTip="Double-click to restore the default value.";
         System.Windows.Automation.AutomationProperties.SetName(slider,d.Name);
         cell.Children.Add(name);cell.Children.Add(knob);cell.Children.Add(readout);knobs.Children.Add(cell);
-        var label=Label(d.Name,12,Color("#5F5B53"));label.Margin=new Thickness(0,8,0,0);fine.Children.Add(label);fine.Children.Add(slider);
+        var label=Label(d.Name,12,"Ink2");label.Margin=new Thickness(0,8,0,0);fine.Children.Add(label);fine.Children.Add(slider);
     }
     void LoadIR(Pedal p){var dlg=new OpenFileDialog{Title="Cabinet impulse response",Filter="WAV impulse (*.wav)|*.wav"};if(dlg.ShowDialog(win)==true){p.IR=Impulse.Wav(dlg.FileName);Changed();ShowEditor();}}
     void EditAt(int index){dirty=true;Redraw(index);}
@@ -251,9 +297,9 @@ class App {
         foreach(int i in EffectType.MenuOrder){
             int k=i;var def=EffectType.All[k];
             var header=new DockPanel{MinWidth=260};
-            var group=Caps(def.Group,Color("#9C968A"),9.5);group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
+            var group=Caps(def.Group,"Ink3",9.5);group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
             var swatch=Swatch(def,22);swatch.Margin=new Thickness(0,0,10,0);swatch.ToolTip=null;header.Children.Add(swatch);
-            var title=Label(def.Name,13,Color("#1C1B19"));title.FontWeight=FontWeights.Medium;header.Children.Add(title);
+            var title=Label(def.Name,13,"Ink");title.FontWeight=FontWeights.Medium;header.Children.Add(title);
             var m=new MenuItem{Header=header};System.Windows.Automation.AutomationProperties.SetName(m,def.Name);
             m.Click+=delegate{Guard(()=>Add(k));};menu.Items.Add(m);
         }
@@ -278,8 +324,8 @@ class App {
             int b=banks.SelectedIndex;if(b<0)return;header.Text=labels[b].ToUpperInvariant();
             tones.Items.Clear();
             foreach(int k in entries[b]){
-                var row=new StackPanel{Margin=new Thickness(2,4,2,4)};var title=Label(Rig.Names[k],14.5,Color("#1C1B19"));title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.Wrap;row.Children.Add(title);
-                var hint=Label(Rig.Hints[k],12,Color("#5F5B53"));hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,4,0,0);hint.LineHeight=18;row.Children.Add(hint);
+                var row=new StackPanel{Margin=new Thickness(2,4,2,4)};var title=Label(Rig.Names[k],14.5,"Ink");title.FontWeight=FontWeights.SemiBold;title.TextWrapping=TextWrapping.Wrap;row.Children.Add(title);
+                var hint=Label(Rig.Hints[k],12,"Ink2");hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,4,0,0);hint.LineHeight=18;row.Children.Add(hint);
                 var dots=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,8,0,0)};
                 foreach(var pedal in FactoryPresets.All[k].Kinds()){var chip=Swatch(EffectType.All[pedal],18);chip.Margin=new Thickness(0,0,4,0);dots.Children.Add(chip);}
                 if(dots.Children.Count>0)row.Children.Add(dots);
@@ -347,7 +393,7 @@ class App {
     }
     void Level(string prefix,double db){
         var bar=Get<ProgressBar>(prefix+"Meter");bar.Value=Math.Max(0,db+60);
-        bar.Foreground=Color(db>=-1?"#D3301F":db>=-9?"#F2541B":"#1C1B19");
+        bar.SetResourceReference(Control.ForegroundProperty,db>=-1?"Clip":db>=-9?"Accent":"Ink");
         Get<TextBlock>(prefix+"Db").Text=(db<=-60?"−∞":db.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture))+" dB";
     }
     void Tick(){
@@ -553,6 +599,15 @@ class App {
         SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Lamp Smoke")));chain.SelectedIndex=1;win.UpdateLayout();
         if(Selected.Kind!=10||Get<UniformGrid>("Dials").Children.Count!=4)throw new Exception("Four-knob pedal");
         VerifyLayout();Picture(win,screenshot+".fuzz.png");
+        // The round button on a tile bypasses that module without changing the selection.
+        Func<Button> power=()=>((Grid)chain.Items[0]).Children.OfType<Button>().Single();
+        Press(power());if(rig.Pedals[0].Enabled||chain.SelectedIndex!=1)throw new Exception("Tile power button");
+        Press(power());if(!rig.Pedals[0].Enabled)throw new Exception("Tile power button restore");
+        // Dark appearance: same layout, every colour token swapped.
+        theme="dark";ApplyTheme();win.UpdateLayout();
+        if(((SolidColorBrush)Application.Current.Resources["Paper"]).Color!=System.Windows.Media.Color.FromRgb(0x17,0x17,0x16))throw new Exception("Dark palette");
+        VerifyLayout();Picture(win,screenshot+".dark.png");
+        Press(Get<Button>("ThemeLight"));if(theme!="light"||darkTheme)throw new Exception("Light appearance button");
         win.Close();
     }
     [STAThread] public static int Main(string[] args){

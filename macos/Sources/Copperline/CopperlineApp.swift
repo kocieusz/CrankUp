@@ -40,6 +40,11 @@ struct CopperlineApp: App {
                 Button("Open Preset…") { studio.openPreset() }.keyboardShortcut("o")
                 Button("Save Preset…") { studio.savePreset() }.keyboardShortcut("s")
             }
+            CommandGroup(after: .toolbar) {
+                Picker("Appearance", selection: Binding(get: { studio.appearance }, set: { studio.appearance = $0 })) {
+                    ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
             CommandMenu("Monitoring") {
                 Button(studio.audio.running ? "Stop Monitoring" : "Start Monitoring") { studio.toggleMonitor() }.keyboardShortcut("r")
                 Button(studio.bypass ? "Turn Bypass Off" : "Bypass") { studio.toggleBypass() }.keyboardShortcut("b")
@@ -58,10 +63,18 @@ struct CopperlineApp: App {
         let fuzz = Studio(restore: false)
         if let t = Catalog.shared.tones.firstIndex(where: { $0.name == "Lamp Smoke" }) { fuzz.load(Rig.factory(t)); fuzz.selected = 1 }
         ok = render(ContentView().environment(fuzz), size: size, to: folder.appendingPathComponent("macos-fuzz.png")) && ok
+        // Dark appearance: the same screen with the drawing appearance switched.
+        let dark = NSAppearance(named: .darkAqua)!
+        dark.performAsCurrentDrawingAppearance {
+            ok = render(ContentView().environment(main).environment(\.colorScheme, .dark), size: size, to: folder.appendingPathComponent("macos-main-dark.png")) && ok
+        }
         let thrash = Studio(restore: false)
         if let t = Catalog.shared.tones.firstIndex(where: { $0.name == "Thrash Rhythm" }) { thrash.load(Rig.factory(t)); thrash.selected = 1 }
         ok = render(ContentView().environment(thrash), size: size, to: folder.appendingPathComponent("macos-thrash.png")) && ok
         ok = render(PresetBrowser(initialBank: "Thrash").environment(thrash), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets-thrash.png")) && ok
+        dark.performAsCurrentDrawingAppearance {
+            ok = render(ContentView().environment(thrash).environment(\.colorScheme, .dark), size: size, to: folder.appendingPathComponent("macos-thrash-dark.png")) && ok
+        }
         ok = render(PresetBrowser().environment(main), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets.png")) && ok
         main.audio.refreshDevices()
         ok = render(AudioSettings().environment(main), size: CGSize(width: 560, height: 640), to: folder.appendingPathComponent("macos-audio.png")) && ok

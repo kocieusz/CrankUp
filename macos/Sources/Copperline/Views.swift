@@ -22,6 +22,7 @@ struct ContentView: View {
         }
         .background(Palette.paper)
         .ignoresSafeArea(.container, edges: .top)
+        .onAppear { Studio.apply(studio.appearance) }
         .sheet(isPresented: $showPresets) { PresetBrowser().environment(studio) }
         .sheet(isPresented: $showAudio) { AudioSettings().environment(studio) }
         .foregroundStyle(Palette.ink)
@@ -36,11 +37,12 @@ struct TopBar: View {
             LogoMark().frame(width: 24, height: 21)
             Text("Copperline").font(.ui(17, .semibold)).tracking(-0.2)
             Spacer()
+            AppearancePicker()
             Button { showAudio = true } label: { Label("Audio Settings", systemImage: "slider.horizontal.3") }
                 .buttonStyle(Pill(kind: .plain)).keyboardShortcut(",", modifiers: .command)
             Button { studio.toggleMonitor() } label: {
                 HStack(spacing: 8) {
-                    Circle().fill(studio.audio.running ? Color.white : Palette.accent).frame(width: 8, height: 8)
+                    Circle().fill(studio.audio.running ? Palette.onAccent : Palette.accent).frame(width: 8, height: 8)
                     Text(studio.audio.running ? "Monitoring" : "Start Monitoring")
                 }
                 .frame(minWidth: 150)
@@ -52,6 +54,41 @@ struct TopBar: View {
         .frame(height: 52)
         .background(Palette.paper)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+    }
+}
+
+/// System, light or dark appearance as three icon segments.
+struct AppearancePicker: View {
+    @Environment(Studio.self) private var studio
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Appearance.allCases, id: \.self) { mode in
+                Option(mode: mode, selected: studio.appearance == mode) { studio.appearance = mode }
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Palette.surface))
+        .overlay(Capsule().strokeBorder(Palette.line, lineWidth: 1))
+    }
+    private struct Option: View {
+        let mode: Appearance
+        let selected: Bool
+        let action: () -> Void
+        @State private var hover = false
+        var body: some View {
+            Button(action: action) {
+                Image(systemName: mode.symbol).font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(selected ? Palette.ink : Palette.ink2)
+                    .frame(width: 30, height: 28)
+                    .background(Capsule().fill(selected ? Palette.well : hover ? Palette.well.opacity(0.5) : .clear))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .onHover { hover = $0 }
+            .help(mode == .system ? "Follow the system appearance" : "\(mode.title) appearance")
+            .accessibilityLabel("\(mode.title) appearance")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
     }
 }
 
@@ -129,7 +166,7 @@ struct SignalPath: View {
         HStack(spacing: 16) {
             Terminal(text: "IN")
             ForEach(Array(studio.rig.pedals.enumerated()), id: \.element.id) { index, pedal in
-                ModuleTile(pedal: pedal, index: index, selected: studio.selected == index)
+                ModuleTile(pedal: pedal, index: index, selected: studio.selected == index) { studio.toggle(index) }
                     .onTapGesture { studio.selected = index }
             }
             Button { picking = true } label: {
@@ -184,34 +221,56 @@ struct ModuleTile: View {
     let pedal: Pedal
     let index: Int
     let selected: Bool
+    let toggle: () -> Void
     var body: some View {
         let type = pedal.type
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Swatch(type: type, size: 32)
+                Swatch(type: type, size: 32).opacity(pedal.enabled ? 1 : 0.45)
                 Spacer()
-                Circle().fill(pedal.enabled ? Palette.accent : Color.clear)
-                    .overlay(Circle().strokeBorder(pedal.enabled ? Palette.accent : Palette.ink3, lineWidth: 1.5))
-                    .frame(width: 9, height: 9).padding(.top, 2)
+                PowerButton(on: pedal.enabled, action: toggle)
+                    .accessibilityLabel("\(type.name) \(pedal.enabled ? "on" : "bypassed")")
             }
             Spacer(minLength: 6)
-            Text(type.name).font(.ui(13.5, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 5) {
-                Text(String(format: "%02d", index + 1)).font(.mono(9.5, .bold)).foregroundStyle(Palette.ink2)
-                Text(type.group.uppercased()).font(.mono(9, .medium)).foregroundStyle(Palette.ink3).lineLimit(1)
+            Group {
+                Text(type.name).font(.ui(13.5, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 5) {
+                    Text(String(format: "%02d", index + 1)).font(.mono(9.5, .bold)).foregroundStyle(Palette.ink2)
+                    Text(type.group.uppercased()).font(.mono(9, .medium)).foregroundStyle(Palette.ink3).lineLimit(1)
+                }
+                .padding(.top, 3)
             }
-            .padding(.top, 3)
+            .opacity(pedal.enabled ? 1 : 0.5)
         }
         .padding(12)
         .frame(width: 128, height: 116)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? Color.white : Palette.paper))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? Palette.raised : Palette.paper))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? Palette.ink : Palette.line, lineWidth: selected ? 2 : 1))
-        .shadow(color: Color(hex: 0x1C1B19, opacity: selected ? 0.12 : 0), radius: 10, y: 5)
-        .opacity(pedal.enabled ? 1 : 0.5)
+        .shadow(color: Palette.shadow.opacity(selected ? 0.14 : 0), radius: 10, y: 5)
         .contentShape(Rectangle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(index + 1). \(type.name), \(pedal.enabled ? "on" : "bypassed")")
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(index + 1). \(type.name)")
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Round on/off switch for one module, like a footswitch on the tile.
+struct PowerButton: View {
+    let on: Bool
+    let action: () -> Void
+    @State private var hover = false
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "power").font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(on ? Palette.onAccent : hover ? Palette.ink : Palette.ink3)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(on ? Palette.accent : hover ? Palette.well : .clear))
+                .overlay(Circle().strokeBorder(on ? Palette.accent : hover ? Palette.ink2 : Palette.ink3, lineWidth: 1.5))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help(on ? "Bypass this effect" : "Turn this effect on")
     }
 }
 

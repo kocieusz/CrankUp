@@ -14,7 +14,7 @@ struct ChoiceRow<Content: View>: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12).padding(.vertical, 9)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Color.white : hover ? Palette.well : .clear))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Palette.raised : hover ? Palette.well : .clear))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(selected ? Palette.ink : .clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
@@ -32,7 +32,7 @@ struct Chips: View {
             ForEach(options.indices, id: \.self) { i in
                 Button(options[i]) { pick(i) }
                     .font(.mono(11.5, .semibold))
-                    .foregroundStyle(i == selected ? Color.white : Palette.ink)
+                    .foregroundStyle(i == selected ? Palette.onInk : Palette.ink)
                     .padding(.horizontal, 12).frame(height: 28)
                     .background(Capsule().fill(i == selected ? Palette.ink : Palette.surface))
                     .overlay(Capsule().strokeBorder(i == selected ? Palette.ink : Palette.line, lineWidth: 1))
@@ -85,7 +85,7 @@ struct PresetBrowser: View {
                                 Text("\(catalog.tones(in: catalog.banks[b]).count)").font(.mono(10.5)).foregroundStyle(Palette.ink3)
                             }
                             .padding(.horizontal, 12).frame(height: 32)
-                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(b == bank ? Color.white : .clear))
+                            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(b == bank ? Palette.raised : .clear))
                             .overlay(alignment: .leading) { if b == bank { Rectangle().fill(Palette.accent).frame(width: 3, height: 16) } }
                             .contentShape(Rectangle())
                         }
@@ -130,7 +130,7 @@ struct PresetBrowser: View {
                         .padding(.top, 2)
                     }
                     .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t == tone ? Color.white : Palette.surface))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(t == tone ? Palette.raised : Palette.surface))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(t == tone ? Palette.ink : Palette.line, lineWidth: t == tone ? 1.5 : 1))
                     .contentShape(Rectangle())
                 }
