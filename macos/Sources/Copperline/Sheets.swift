@@ -164,20 +164,21 @@ struct AudioSettings: View {
                     ForEach(inputs) { d in
                         ChoiceRow(selected: d.uid == choice.inputUID, action: {
                             choice.inputUID = d.uid; choice.inputChannel = Audio.guitarChannel(d) < d.inputs ? Audio.guitarChannel(d) : 0
-                        }) { device(d, d.inputs, "inputs") }
-                    }
-                    if let input, input.inputs > 1 {
-                        Chips(options: (1...min(input.inputs, 16)).map { "IN \($0)" }, selected: choice.inputChannel) { choice.inputChannel = $0 }
-                            .padding(.leading, 36).padding(.top, 4)
+                        }) { device(d, d.inputs, "input") }
+                        // Channel choice sits right under the selected device.
+                        if d.uid == choice.inputUID, d.inputs > 1 {
+                            Chips(options: (1...min(d.inputs, 16)).map { "IN \($0)" }, selected: choice.inputChannel) { choice.inputChannel = $0 }
+                                .padding(.leading, 36).padding(.vertical, 4)
+                        }
                     }
                 }
                 section("Output") {
                     ForEach(outputs) { d in
-                        ChoiceRow(selected: d.uid == choice.outputUID, action: { choice.outputUID = d.uid; choice.outputPair = 0 }) { device(d, d.outputs, "outputs") }
-                    }
-                    if let output, output.outputs > 2 {
-                        Chips(options: stride(from: 0, to: min(output.outputs, 16) - 1, by: 2).map { "\($0 + 1)/\($0 + 2)" }, selected: choice.outputPair) { choice.outputPair = $0 }
-                            .padding(.leading, 36).padding(.top, 4)
+                        ChoiceRow(selected: d.uid == choice.outputUID, action: { choice.outputUID = d.uid; choice.outputPair = 0 }) { device(d, d.outputs, "output") }
+                        if d.uid == choice.outputUID, d.outputs > 2 {
+                            Chips(options: stride(from: 0, to: min(d.outputs, 16) - 1, by: 2).map { "\($0 + 1)/\($0 + 2)" }, selected: choice.outputPair) { choice.outputPair = $0 }
+                                .padding(.leading, 36).padding(.vertical, 4)
+                        }
                     }
                 }
                 section("Buffer") {
@@ -195,7 +196,7 @@ struct AudioSettings: View {
             Button("Apply") { apply() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(output == nil)
         }
         .frame(width: 560, height: 640)
-        .onAppear { audio.refreshDevices(); choice = audio.choice }
+        .onAppear { if !snapshot { audio.refreshDevices() }; choice = audio.choice }
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder content: () -> C) -> some View {
@@ -205,7 +206,7 @@ struct AudioSettings: View {
         HStack {
             Text(d.name).font(.ui(13, .medium)).lineLimit(1)
             Spacer()
-            Text(String(format: "%d %@ · %.1f kHz", count, noun, d.rate / 1000))
+            Text(String(format: "%d %@%@ · %.1f kHz", count, noun, count == 1 ? "" : "s", d.rate / 1000))
                 .font(.mono(10.5)).foregroundStyle(Palette.ink3)
         }
     }

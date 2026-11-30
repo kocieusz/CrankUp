@@ -76,8 +76,20 @@ struct CopperlineApp: App {
             ok = render(ContentView().environment(thrash).environment(\.colorScheme, .dark), size: size, to: folder.appendingPathComponent("macos-thrash-dark.png")) && ok
         }
         ok = render(PresetBrowser().environment(main), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets.png")) && ok
-        main.audio.refreshDevices()
+        // Example devices, so documentation images never show the machine's own hardware.
+        main.audio.devices = [
+            AudioDevice(id: 1, name: "Scarlett Solo USB", uid: "demo.solo", inputs: 2, outputs: 2, rate: 48000),
+            AudioDevice(id: 2, name: "MacBook Pro Microphone", uid: "demo.mic", inputs: 1, outputs: 0, rate: 48000),
+            AudioDevice(id: 3, name: "MacBook Pro Speakers", uid: "demo.speakers", inputs: 0, outputs: 2, rate: 48000),
+        ]
+        main.audio.choice = AudioChoice(inputUID: "demo.solo", inputChannel: 1, outputUID: "demo.solo", outputPair: 0, frames: 32)
         ok = render(AudioSettings().environment(main), size: CGSize(width: 560, height: 640), to: folder.appendingPathComponent("macos-audio.png")) && ok
+        let chips = folder.appendingPathComponent("effects")
+        try? FileManager.default.createDirectory(at: chips, withIntermediateDirectories: true)
+        for e in Catalog.shared.effects {
+            let slug = e.name.lowercased().replacingOccurrences(of: " ", with: "-")
+            ok = render(Swatch(type: e, size: 28), size: CGSize(width: 28, height: 28), to: chips.appendingPathComponent("\(slug).png")) && ok
+        }
         ok = render(EffectPicker { _ in }, size: CGSize(width: 300, height: 600), to: folder.appendingPathComponent("macos-picker.png")) && ok
         let empty = Studio(restore: false)
         empty.load(Rig(name: "Empty Chain", master: -6, pedals: []))

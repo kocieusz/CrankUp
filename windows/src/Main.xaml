@@ -102,7 +102,7 @@
        <StackPanel Margin="24,18,20,18">
         <StackPanel Orientation="Horizontal">
          <Border Name="EffectSwatch" Width="46" Height="46" CornerRadius="12" Background="{DynamicResource Well}">
-          <Path Name="EffectGlyph" Stroke="{DynamicResource Ink}" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Margin="11"/></Border>
+          <Path Name="EffectGlyph" Stroke="#1C1B19" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Stretch="Uniform" Margin="11"/></Border>
          <StackPanel Margin="14,0,0,0" VerticalAlignment="Center"><TextBlock Name="EffectGroup" Style="{StaticResource Caption}"/>
           <TextBlock Name="EffectTitle" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,1,0,0"/></StackPanel>
         </StackPanel>

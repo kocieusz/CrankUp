@@ -1,68 +1,121 @@
-![Copperline](./brand/copperline-banner.png)
+<p align="center">
+  <img src="brand/copperline-banner.png" alt="Copperline" width="720">
+</p>
 
-Copperline is a guitar effects processor for **Windows 10/11 x64** and **macOS 14+**. Both versions share one C++17 DSP engine, the same effects and the same presets. On Windows the interface is WPF and audio runs through ASIO. On macOS the interface is SwiftUI and audio runs through CoreAudio.
+<p align="center">
+  <b>Zero-latency guitar effects for Windows and macOS.</b><br>
+  17 effects · 52 factory tones · one C++ DSP engine · ASIO and CoreAudio
+</p>
 
-**[Download the latest release](../../releases/latest)**: a Windows installer (`…-Windows-Setup.exe`) and a macOS disk image (`…-macOS.dmg`, Apple Silicon and Intel).
+<p align="center">
+  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest_release-0C7F79?style=for-the-badge"></a>
+</p>
 
-| Windows | macOS |
+<p align="center">
+  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/masluny/Copperline?color=0C7F79&label=release"></a>
+  <a href="https://github.com/masluny/Copperline/actions/workflows/build.yml"><img alt="Build" src="https://github.com/masluny/Copperline/actions/workflows/build.yml/badge.svg"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-1C1B19?logo=windows&logoColor=white">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-1C1B19?logo=apple&logoColor=white">
+  <img alt="C++17" src="https://img.shields.io/badge/engine-C%2B%2B17-0C7F79">
+  <img alt="SwiftUI and WPF" src="https://img.shields.io/badge/UI-SwiftUI%20%C2%B7%20WPF-0C7F79">
+</p>
+
+<p align="center">
+  <img src="docs/hero.png" alt="Copperline on macOS, light and dark appearance" width="900">
+</p>
+
+## Why Copperline
+
+- **Nothing waits.** Effects run inside the audio driver's callback with no extra buffer, so at 48 kHz a 32-sample buffer means 0.67 ms. The heaviest drives add 0.09 ms.
+- **Clean distortion.** Fuzz and Distortion run at eight times the sample rate with anti-derivative anti-aliasing, so aliasing stays near −90 dB even on high notes.
+- **One engine, two native apps.** A shared C++17 DSP core runs over ASIO on Windows and over CoreAudio on macOS, with a native interface on each: WPF and SwiftUI.
+- **Made for playing.**
+  - A signal path you read left to right.
+  - A round power button on every effect.
+  - Flat knobs.
+  - 52 tones with playing tips, including a Thrash bank for fast downpicked riffs.
+- **Light and dark.** Follow the system, or pick an appearance yourself.
+
+## Download
+
+| Windows 10/11 x64 | macOS 14+ (Apple Silicon and Intel) |
 | --- | --- |
-| ![Copperline on Windows, light appearance](./docs/copperline-windows.png) | ![Copperline on macOS, dark appearance](./docs/copperline-macos.png) |
+| [`Copperline-…-Windows-Setup.exe`](https://github.com/masluny/Copperline/releases/latest)<br>Per-user install, no administrator rights.<br>Needs your interface's ASIO x64 driver. | [`Copperline-…-macOS.dmg`](https://github.com/masluny/Copperline/releases/latest)<br>Drag Copperline into Applications.<br>Not notarised: on first launch, use **System Settings → Privacy & Security → Open Anyway**. |
 
-## Getting started
+Plug in, choose your interface in **Audio Settings**, and press **Start Monitoring**.
 
-### Windows with a Focusrite Scarlett Solo
+The [user guide](docs/GUIDE.md) covers:
+- setup with a Focusrite Scarlett Solo
+- streaming your guitar to a call
+- custom cabinet impulses
+- troubleshooting
 
-1. Run the installer. It does not need administrator rights. If SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
-2. Install the [Focusrite USB ASIO](https://downloads.focusrite.com/focusrite) driver. Plug the guitar into the Solo's 1/4" jack and switch on **INST**. Turn off **Direct Monitor** so you hear the guitar through the effects.
-3. In **Audio Settings**, choose **Focusrite USB ASIO** and the guitar input. On a 3rd-gen Solo the guitar is on **input 2**, on a 4th-gen Solo on **input 1**. For headphones on the Solo, click **Fast ASIO Monitoring**: it selects ASIO outputs 1/2 and a 32-sample buffer. If you hear crackles, choose 64 or 128.
-4. Click **Apply**, then **Start Monitoring**. Start with the headphone volume low.
+## Screenshots
 
-### macOS
+| macOS · light | macOS · dark |
+| --- | --- |
+| <img src="docs/macos-light.png" alt="Copperline on macOS, light"> | <img src="docs/macos-dark.png" alt="Copperline on macOS, dark"> |
 
-1. Open the DMG and drag **Copperline** into Applications.
-2. The app is not notarised by Apple, so macOS blocks the first launch. When it does, open **System Settings → Privacy & Security** and click **Open Anyway**.
-3. In **Audio Settings**, choose your interface for both input and output, then the guitar channel (3rd-gen Scarlett Solo: **IN 2**) and a 32-sample buffer.
-4. Click **Start Monitoring** (or press Space) and allow access to audio input.
+| Windows · light | Windows · dark |
+| --- | --- |
+| <img src="docs/windows-light.png" alt="Copperline on Windows, light"> | <img src="docs/windows-dark.png" alt="Copperline on Windows, dark"> |
 
-Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, Copperline joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
-
-## Interface
-
-The signal flows from **IN** to **OUT** through the modules on the signal path. Click a module to edit it in the panel below. **+ Add Effect** inserts a new module after the selected one. A chain holds up to 24 modules, including several of the same effect. The arrows, **Duplicate** and **Remove** under the path reorder, copy and delete modules. Delete removes a module, and on Windows Alt+arrow keys move it.
-
-Drag a knob up or down. Hold **Shift** for fine control, or use the arrow keys. Double-click restores the default. The **On / Bypassed** switch bypasses a single module; **Bypass** compares the whole chain with your dry guitar at the same master level.
-
-**Presets**, **Open** and **Save** sit next to the preset name. A sea-green dot after the name means unsaved changes. The round power button on each tile switches that effect on or off without selecting it.
-
-The three icons in the top bar choose the appearance: follow the system, light or dark. Copperline remembers the choice. On macOS it is also under **View → Appearance**.
+| Presets | Add an effect | Audio settings |
+| :---: | :---: | :---: |
+| <img src="docs/presets.png" alt="Preset browser" width="420"> | <img src="docs/add-effect.png" alt="Effect menu" width="190"> | <img src="docs/audio-settings.png" alt="Audio settings on macOS" width="300"> |
 
 ## Effects
 
-| Effect | What it does |
+| | Effect | What it does |
+| :---: | --- | --- |
+| <img src="docs/effects/noise-gate.png" width="28"> | **Noise Gate** | Silences hiss and hum between phrases |
+| <img src="docs/effects/compressor.png" width="28"> | **Compressor** | Evens out picking dynamics with stereo-linked detection |
+| <img src="docs/effects/auto-wah.png" width="28"> | **Auto-Wah** | Resonant filter driven by your picking, from envelope filter to nasal wah |
+| <img src="docs/effects/overdrive.png" width="28"> | **Overdrive** | Asymmetric drive, or a boost in front of the amp |
+| <img src="docs/effects/distortion.png" width="28"> | **Distortion** | Op-amp gain stage into silicon diodes. **Tight** cuts the lows before the gain for articulate palm mutes |
+| <img src="docs/effects/fuzz.png" width="28"> | **Fuzz** | Two cascaded diode stages with the classic scooped tone stack and a mid control |
+| <img src="docs/effects/amp-head.png" width="28"> | **Amp Head** | Two-stage amplifier with gain and tone controls |
+| <img src="docs/effects/cabinet.png" width="28"> | **Cabinet** | Built-in 4×12, or your own WAV impulse through zero-latency partitioned convolution |
+| <img src="docs/effects/three-band-eq.png" width="28"> | **Three Band EQ** | Bass, middle and treble |
+| <img src="docs/effects/stereo-chorus.png" width="28"> | **Stereo Chorus** | Two modulated delays with a phase offset between channels |
+| <img src="docs/effects/phaser.png" width="28"> | **Phaser** | Four allpass stages with zero-delay feedback that keeps resonance out of the bass |
+| <img src="docs/effects/flanger.png" width="28"> | **Flanger** | Hermite-interpolated comb with positive or negative feedback at constant loudness |
+| <img src="docs/effects/lamp-vibe.png" width="28"> | **Lamp Vibe** | Photocell phase stages driven by a modelled light bulb: chorus at half mix, vibrato at full |
+| <img src="docs/effects/tremolo.png" width="28"> | **Tremolo** | Smooth volume modulation |
+| <img src="docs/effects/tape-echo.png" width="28"> | **Tape Echo** | Echo whose repeats grow darker |
+| <img src="docs/effects/room-reverb.png" width="28"> | **Room Reverb** | Stereo room reverb |
+| <img src="docs/effects/plate-reverb.png" width="28"> | **Plate Reverb** | Dense modulated plate with pre-delay and a low cut. The tail rings out when you switch it off |
+
+## Under the hood
+
+[`engine/tests/effect_tests.cpp`](engine/tests/effect_tests.cpp) measures the newer effects on every push, on both platforms:
+
+| Measurement | Result |
 | --- | --- |
-| Noise Gate | Removes noise between phrases, with adjustable threshold and release |
-| Compressor | Evens out dynamics with stereo-linked detection |
-| Auto-Wah | Resonant filter driven by picking strength, from a thick low-pass envelope filter to a nasal wah |
-| Overdrive | Asymmetric drive or a boost in front of the amp |
-| **Distortion** | Op-amp distortion with silicon-diode clipping. **Tight** cuts the lows before the gain stage for fast palm-muted riffs. The stage's bandwidth narrows as gain rises, as in a real op-amp. Eightfold oversampled with anti-aliasing |
-| Fuzz | Two cascaded diode clipping stages, the classic scooped tone stack and a mid control. Eightfold oversampled with anti-aliasing |
-| Amp Head | Two-stage amplifier with gain and tone controls |
-| Cabinet | Built-in 4×12 response or your own WAV impulse |
-| Three Band EQ | Bass, middle and treble |
-| Stereo Chorus | Modulated delays with phase offset between channels |
-| Phaser | Four allpass stages with zero-delay feedback; a filter in the loop keeps resonance out of the bass |
-| Flanger | Short modulated delay with Hermite interpolation; positive or negative feedback at constant loudness |
-| Lamp Vibe | Four photocell phase stages driven by a modelled light bulb; chorus at 50% mix, vibrato at 100% |
-| Tremolo | Volume modulation |
-| Tape Echo | Echo whose repeats grow darker |
-| Room Reverb | Stereo room reverb |
-| Plate Reverb | Dense plate with modulated diffusion, pre-delay and a low cut; the tail rings out when switched off |
+| First response to an impulse | Sample 0 for Auto-Wah, Phaser, Flanger, Lamp Vibe and Plate Reverb. Fuzz and Distortion add a 4.5-sample group delay (0.09 ms at 48 kHz) through their oversamplers |
+| Oversampler | 3 polyphase IIR half-band stages to 8×. Flat within 0.0001 dB up to 20 kHz, with 104 dB image rejection |
+| Aliasing at full drive | 88 to 92 dB below the signal for notes up to 2.5 kHz, and at least 74 dB below at 6.6 kHz |
+| Stability | 560 renders across parameter extremes and five sample rates stay finite, bounded and silent after the input stops |
+| Loudness | Within ±1 dB across tone, resonance, feedback and mix |
+| Plate reverb | Measured decay within 5% of the setting, left/right correlation 0.02 or less |
+| Switching | S-curve crossfade, so effects switch on and off without clicks |
+| CPU on a MacBook Air M4 | Fuzz, the heaviest, takes 12 µs of a 667 µs buffer. The whole chain of newer effects plus amp and cabinet stays under 12% |
 
-The newer effects switch with a smooth second-order crossfade, so there are no clicks. Their loudness is matched within ±1 dB across the tone, resonance, feedback and mix controls.
+`tone_probe` renders all 52 factory tones at three input levels and enforces a loudness budget, so switching presets never jumps in volume.
 
-## Presets
+```mermaid
+flowchart LR
+    catalog["shared/catalog.xml<br/>effects, controls, 52 tones"]
+    engine["engine/<br/>C++17 DSP, oversampling,<br/>convolution, lock-free chain swaps"]
+    win["windows/<br/>ASIO + WASAPI host · WPF app"]
+    mac["macos/<br/>CoreAudio AUHAL host · SwiftUI app"]
+    catalog --> win
+    catalog --> mac
+    engine --> win
+    engine --> mac
+```
 
-**Presets** opens 52 tones in ten banks plus an empty chain. Each tone has playing tips and colour chips for the effects in its chain.
+## Factory tones
 
 | Bank | Tones |
 | --- | --- |
@@ -71,49 +124,15 @@ The newer effects switch with a smooth second-order crossfade, so there are no c
 | Clean & Groove | Linen & Steel, Pocket Sixteen, Last Table, Split-Coil Chime, Liquid Chords |
 | Blues & Crunch | Borderline Breakup, Copper Slide, Dust Bowl Trem, Garage Broadcast, Orange Swirl |
 | Metal & Riffs | Gallop ’84, Bay Downstroke, Low String Brake, Doom Lantern, Jet Stream |
-| Thrash | Thrash Rhythm and Machine Downpick for fast downpicked riffs, Twin Harmony Lead for harmonised solos, Clean Interlude for a quiet arpeggiated middle section |
+| Thrash | Thrash Rhythm, Machine Downpick, Twin Harmony Lead, Clean Interlude |
 | Indie & Vintage | Sunroom Slap, Dotted Wire, Cassette Double, Canyon Twang |
 | Fuzz & Psychedelia | Lamp Smoke, Velvet Sustain, Wall of Static, Garage Sputter |
 | Funk & Filters | Quack Sixteen, Talking Lead, Low Envelope, Glass Phase |
 | Classic Tones | British Crunch, Glass Chorus, Iron Rhythm, Midnight Lead |
 
-**Save** writes a `.copper` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\Copperline`, on macOS in `~/Library/Application Support/Copperline`.
+Presets are `.copper` XML files and open on both systems.
 
-To use your own cabinet, select **Cabinet** and load an **IR WAV**. The importer reads PCM 8/16/24/32-bit and float 32/64-bit and sums stereo to mono. The engine converts the sample rate and uses the first 4096 samples, about 85 ms at 48 kHz.
-
-## Sharing your guitar while screen sharing (Windows)
-
-Start monitoring and switch on **Stream Audio** in the top bar. Share the **Copperline** window with audio in your call or streaming app. Your audience hears the guitar in stereo after the whole chain and the master level.
-
-- **Fast monitoring on the Solo.** In **Audience output**, choose a virtual cable or another output you don't listen to. You hear the Solo, and Windows gets a separate copy.
-- **One monitor through Windows.** Untick **Keep parallel ASIO monitoring** to listen through the same Windows output the stream uses. This can add headphone latency.
-- **Main Windows output.** The switch shows **Stream Audio · Auto** and the guitar is already available to capture.
-
-On macOS, Copperline's audio goes to the selected output like any other app. Discord, OBS and similar tools capture it with system or app audio.
-
-## Latency
-
-- The engine runs in the driver callback: ASIO on Windows, AUHAL on macOS. Buffers and filters are created off the audio thread, chain changes take effect at a buffer boundary, and parameters and levels change smoothly.
-- At 48 kHz a 32-sample buffer lasts 0.67 ms, and a 64-sample buffer lasts 1.33 ms.
-- Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate Reverb and most of the original effects respond on the very first sample. Distortion and Fuzz process at eight times the sample rate through polyphase IIR half-band filters, which delays the signal by 4.5 samples (0.09 ms at 48 kHz). Overdrive and Amp Head use twofold oversampling. Cabinet computes the start of the impulse without waiting for an FFT block.
-- On a MacBook Air M4, a chain of all the newer effects plus amp and cabinet takes at most 12% of a 32-sample buffer.
-
-If the input meter doesn't move, choose the guitar channel by hand in **Audio Settings**. If the input moves but the headphones are silent, check the output meter, the master fader and the interface volume. If you hear the dry and processed guitar together, turn off Direct Monitor.
-
-## Repository
-
-| Folder | Contents |
-| --- | --- |
-| `engine/` | Shared C++17 DSP engine (`dsp.hpp`, `effects.hpp`, `convolution.hpp`) and portable quality tests (`tests/`) |
-| `shared/catalog.xml` | Effects, their controls and the factory tones: the single source of this data for both apps |
-| `windows/` | ASIO/WASAPI host (`CopperDSP.dll`), WPF app, tests, `build.ps1` and the Inno Setup installer script |
-| `macos/` | Swift package: CoreAudio host (`CopperHost`), SwiftUI app, `HostCheck` and `bundle.sh` for the app and DMG |
-| `brand/` | Logo and icons (SVG, PNG, ICNS) |
-| `docs/` | Screenshots |
-
-Version 1.5 is kept on the [`copperline-1.5`](../../tree/copperline-1.5) branch.
-
-## Building and testing
+## Build from source
 
 **Windows** needs Visual Studio with C++ x64, the Windows SDK and the .NET Framework 4.8 reference assemblies:
 
@@ -124,19 +143,27 @@ Version 1.5 is kept on the [`copperline-1.5`](../../tree/copperline-1.5) branch.
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.2.0
+macos/bundle.sh 2.2.0                        # universal app and DMG in dist/
+swift run --package-path macos Copperline    # run during development
 ```
 
-The app and DMG land in `dist/`. During development you can run `swift run --package-path macos Copperline`.
+On every push, [GitHub Actions](.github/workflows/build.yml) runs on Windows and macOS:
+- the DSP quality tests
+- the factory-tone loudness checks
+- a simulated ASIO driver
+- the CoreAudio host check
+- interface tests with light and dark screenshots
+- an install and uninstall of the Windows installer
 
-The tests cover:
+Pushing a `v*` tag publishes both installers as a release.
 
-- **EffectTests:** zero-latency dry paths, oversampler passband and image rejection, Fuzz and Distortion aliasing, stability at every parameter corner at five sample rates, click-free switching, plate decay time and stereo image, loudness and CPU cost. They run on both systems.
-- **ToneProbe:** renders every factory tone at three input levels and enforces a loudness budget.
-- **Windows:** convolution against direct computation, concurrent chain edits, a simulated ASIO driver, sample format conversion, presets, and an interface test with light and dark screenshots.
-- **macOS:**
-  - `Copperline --selftest` checks the catalogue, icons, preset round trips and WAV import.
-  - `HostCheck` runs the CoreAudio host silently at 32, 64 and 128 samples.
-  - `Copperline --snapshot <folder>` renders the screens.
+| Folder | Contents |
+| --- | --- |
+| [`engine/`](engine) | Shared C++17 DSP engine and portable quality tests |
+| [`shared/`](shared) | `catalog.xml`, the single source of effects, controls and factory tones |
+| [`windows/`](windows) | ASIO/WASAPI host, WPF app, tests and the Inno Setup installer |
+| [`macos/`](macos) | Swift package: CoreAudio host, SwiftUI app, host check and DMG bundler |
+| [`brand/`](brand) | Logo and app icons |
+| [`docs/`](docs) | [User guide](docs/GUIDE.md) and screenshots |
 
-The [`.github/workflows/build.yml`](.github/workflows/build.yml) workflow runs all of this on Windows and macOS for every push. Each run also installs and uninstalls the Windows installer, and keeps both installers and the screenshots as artifacts. Pushing a `v*` tag, for example `v2.1.1`, publishes both installers as a release.
+The [changelog](CHANGELOG.md) lists what changed in each version. Version 1.5, the original Windows-only app, is on the [`copperline-1.5`](https://github.com/masluny/Copperline/tree/copperline-1.5) branch.

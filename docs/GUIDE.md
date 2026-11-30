@@ -1,0 +1,71 @@
+# Copperline user guide
+
+## Getting started
+
+### Windows with a Focusrite Scarlett Solo
+
+1. Run the installer. It does not need administrator rights. If SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
+2. Install the [Focusrite USB ASIO](https://downloads.focusrite.com/focusrite) driver. Plug the guitar into the Solo's 1/4" jack and switch on **INST**. Turn off **Direct Monitor** so you hear the guitar through the effects.
+3. In **Audio Settings**, choose **Focusrite USB ASIO** and the guitar input. On a 3rd-gen Solo the guitar is on **input 2**; on a 4th-gen Solo it is on **input 1**. For headphones on the Solo, click **Fast ASIO Monitoring**, which selects ASIO outputs 1/2 and a 32-sample buffer. If you hear crackles, choose 64 or 128.
+4. Click **Apply**, then **Start Monitoring**. Start with the headphone volume low.
+
+### macOS
+
+1. Open the DMG and drag **Copperline** into Applications.
+2. The app is not notarised by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**.
+3. In **Audio Settings**, choose your interface for both input and output, then the guitar channel and a 32-sample buffer. On a 3rd-gen Scarlett Solo, the guitar channel is **IN 2**.
+4. Click **Start Monitoring** (or press Space) and allow access to audio input.
+
+Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, Copperline joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
+
+## The interface
+
+The signal flows from **IN** to **OUT** through the modules on the signal path.
+
+- **Selecting:** click a module to edit it in the panel below.
+- **Adding:** **+ Add Effect** inserts a new module after the selected one. A chain holds up to 24 modules, including several of the same effect.
+- **Bypassing:** the round power button on a tile switches that effect on or off without selecting it.
+- **Rearranging:** the arrows, **Duplicate** and **Remove** under the path reorder, copy and delete modules. Delete removes the selected module; on Windows, Alt+arrow keys move it.
+
+**Knobs.**
+- **Drag** a knob up or down to change it.
+- Hold **Shift** for fine control, or use the arrow keys.
+- **Double-click** a knob to restore its default.
+- The **On / Bypassed** switch in the editor does the same as the tile button.
+- **Bypass** in the bottom bar compares the whole chain with your dry guitar at the same master level.
+
+**Presets and appearance.**
+- **Presets**, **Open** and **Save** sit next to the preset name.
+- A sea-green dot after the name means unsaved changes.
+- The three icons in the top bar choose the appearance: follow the system, light or dark. On macOS the same choice is under **View → Appearance**.
+
+## Presets and impulses
+
+**Save** writes a `.copper` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\Copperline`, on macOS in `~/Library/Application Support/Copperline`.
+
+To use your own cabinet, select **Cabinet** and load an **IR WAV**. The importer reads PCM 8/16/24/32-bit and float 32/64-bit, and sums stereo to mono. The engine converts the sample rate and uses the first 4096 samples, about 85 ms at 48 kHz.
+
+## Streaming your guitar (Windows)
+
+Start monitoring and switch on **Stream Audio** in the top bar. Share the **Copperline** window with audio in your call or streaming app, and your audience hears the guitar in stereo after the whole chain and the master level.
+
+- **Monitoring on the interface.** In **Audience output**, choose a virtual cable or another output you don't listen to. You hear the interface, and Windows gets a separate copy.
+- **One monitor through Windows.** Untick **Keep parallel ASIO monitoring** to listen through the same Windows output the stream uses. This can add headphone latency.
+- **Main Windows output.** The switch shows **Stream Audio · Auto**, and the guitar is already available to capture.
+
+On macOS, Copperline's audio goes to the selected output like any other app. Discord, OBS and similar tools capture it with system or app audio.
+
+## Latency
+
+- The engine runs in the driver callback: ASIO on Windows, AUHAL on macOS. Buffers and filters are created off the audio thread, chain changes take effect at a buffer boundary, and parameters and levels change smoothly.
+- At 48 kHz a 32-sample buffer lasts 0.67 ms, and a 64-sample buffer lasts 1.33 ms.
+- Most effects respond on the very first sample. Fuzz and Distortion run at eight times the sample rate through polyphase IIR half-band filters, which delays the signal by 4.5 samples (0.09 ms at 48 kHz). Overdrive and Amp Head use twofold oversampling. Cabinet computes the start of the impulse without waiting for an FFT block.
+
+## Troubleshooting
+
+- **The input meter doesn't move:** choose the guitar channel by hand in **Audio Settings**.
+- **The input moves but the headphones are silent:** check the output meter, the master fader and the interface volume.
+- **You hear the dry and processed guitar together:** turn off Direct Monitor on the interface.
+- **Crackles:** raise the buffer to 64 or 128 samples.
+- **macOS says it can't open the app:** use **System Settings → Privacy & Security → Open Anyway**.
+- **macOS has no access to the input:** allow Copperline under **Privacy & Security → Microphone**.
