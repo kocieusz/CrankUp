@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="brand/copperline-banner.png" alt="Copperline" width="720">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/copperline-banner-dark.png">
+    <img src="brand/copperline-banner.png" alt="Copperline" width="720">
+  </picture>
 </p>
 
 <p align="center">
