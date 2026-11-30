@@ -19,15 +19,33 @@ enum Appearance: String, CaseIterable {
     var bypass = false
     var notice: String?
     let audio = Audio()
-    var appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
+    var appearance = Studio.savedAppearance() {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance"); Studio.apply(appearance) }
     }
     static func apply(_ a: Appearance) {
         NSApp?.appearance = a == .system ? nil : NSAppearance(named: a == .dark ? .darkAqua : .aqua)
     }
 
-    var folder: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Copperline", isDirectory: true)
+    var folder: URL { Studio.support("CrankUp") }
+    static func support(_ name: String) -> URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name, isDirectory: true)
+    }
+
+    // CrankUp was called Copperline until 2.3. The first start copies the old session,
+    // device choice and appearance once, and never overwrites CrankUp's own settings.
+    static let legacyDefaults = "io.github.masluny.copperline"
+    @discardableResult
+    static func migrate(from old: URL, to new: URL) -> Bool {
+        let files = FileManager.default
+        guard !files.fileExists(atPath: new.path), files.fileExists(atPath: old.path) else { return false }
+        try? files.createDirectory(at: new, withIntermediateDirectories: true)
+        try? files.copyItem(at: old.appendingPathComponent("session.copper"), to: new.appendingPathComponent("session.crankup"))
+        try? files.copyItem(at: old.appendingPathComponent("audio.json"), to: new.appendingPathComponent("audio.json"))
+        return true
+    }
+    static func savedAppearance(_ defaults: UserDefaults = .standard, legacy: UserDefaults? = UserDefaults(suiteName: legacyDefaults)) -> Appearance {
+        if defaults.string(forKey: "appearance") == nil, let old = legacy?.string(forKey: "appearance") { defaults.set(old, forKey: "appearance") }
+        return Appearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
     }
     var factoryIndex: Int? { Catalog.shared.tones.firstIndex { $0.name == rig.name } }
     var current: Pedal? { selected.flatMap { rig.pedals.indices.contains($0) ? rig.pedals[$0] : nil } }
@@ -35,7 +53,8 @@ enum Appearance: String, CaseIterable {
     init(restore: Bool = true) {
         rig = Rig.factory(0)
         guard restore else { selected = rig.pedals.count > 1 ? 1 : 0; return }
-        let session = folder.appendingPathComponent("session.copper")
+        Studio.migrate(from: Studio.support("Copperline"), to: folder)
+        let session = folder.appendingPathComponent("session.crankup")
         if let saved = try? Rig.read(from: session) { rig = saved }
         if let data = try? Data(contentsOf: folder.appendingPathComponent("audio.json")),
            let choice = try? JSONDecoder().decode(AudioChoice.self, from: data) { audio.choice = choice }
@@ -46,7 +65,7 @@ enum Appearance: String, CaseIterable {
 
     func persist() {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try? rig.write(to: folder.appendingPathComponent("session.copper"))
+        try? rig.write(to: folder.appendingPathComponent("session.crankup"))
         if let data = try? JSONEncoder().encode(audio.choice) { try? data.write(to: folder.appendingPathComponent("audio.json")) }
     }
 
@@ -94,12 +113,13 @@ enum Appearance: String, CaseIterable {
     }
 
     // MARK: Files
-    static let presetType = UTType(filenameExtension: "copper") ?? .xml
+    static let presetType = UTType(filenameExtension: "crankup") ?? .xml
+    static let legacyPresetType = UTType(filenameExtension: "copper") ?? .xml
 
     func openPreset() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [Studio.presetType]
-        panel.title = "Open a Copperline preset"
+        panel.allowedContentTypes = [Studio.presetType, Studio.legacyPresetType]
+        panel.title = "Open a CrankUp preset"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { load(try Rig.read(from: url)) } catch { notice = error.localizedDescription }
     }
@@ -136,5 +156,5 @@ enum Appearance: String, CaseIterable {
         default: notice = Studio.denied
         }
     }
-    static let denied = "Copperline has no access to audio input. Allow it in System Settings → Privacy & Security → Microphone."
+    static let denied = "CrankUp has no access to audio input. Allow it in System Settings → Privacy & Security → Microphone."
 }

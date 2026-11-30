@@ -35,7 +35,7 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 10) {
             LogoMark().frame(width: 24, height: 21)
-            Text("Copperline").font(.ui(17, .semibold)).tracking(-0.2)
+            Text("CrankUp").font(.ui(17, .semibold)).tracking(-0.2)
             Spacer()
             AppearancePicker()
             Button { showAudio = true } label: { Label("Audio Settings", systemImage: "slider.horizontal.3") }

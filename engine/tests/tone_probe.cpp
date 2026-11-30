@@ -3,7 +3,7 @@
 #include <iomanip>
 #include <iostream>
 
-using namespace copper;
+using namespace crankup;
 constexpr int sampleRate=48000;
 constexpr double lastMute=5.7, duration=11.0;
 

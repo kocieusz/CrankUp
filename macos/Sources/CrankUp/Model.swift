@@ -90,7 +90,8 @@ struct Pedal: Identifiable {
     func duplicate() -> Pedal { var p = Pedal(kind: kind, values: values); p.enabled = enabled; p.ir = ir; return p }
 }
 
-/// A chain of pedals with a master level, stored as the same .copper XML as on Windows.
+/// A chain of pedals with a master level, stored as the same .crankup XML as on Windows.
+/// Presets from before the rename (.copper, root element `copperline`) still open.
 struct Rig {
     static let limit = 24
     var name: String
@@ -103,7 +104,7 @@ struct Rig {
     }
 
     func write(to url: URL) throws {
-        let root = XMLElement(name: "copperline")
+        let root = XMLElement(name: "crankup")
         root.addAttribute(XMLNode.attribute(withName: "version", stringValue: "1") as! XMLNode)
         root.addAttribute(XMLNode.attribute(withName: "name", stringValue: name) as! XMLNode)
         root.addAttribute(XMLNode.attribute(withName: "master", stringValue: String(master)) as! XMLNode)
@@ -128,7 +129,7 @@ struct Rig {
 
     static func read(from url: URL) throws -> Rig {
         guard let doc = try? XMLDocument(contentsOf: url, options: [.nodeLoadExternalEntitiesNever]), let root = doc.rootElement(),
-              root.name == "copperline", root.attribute(forName: "version")?.stringValue == "1" else {
+              ["crankup", "copperline"].contains(root.name ?? ""), root.attribute(forName: "version")?.stringValue == "1" else {
             throw ModelError.invalid("Unknown preset format.")
         }
         var rig = Rig(name: String((root.attribute(forName: "name")?.stringValue ?? "My Preset").trimmingCharacters(in: .whitespaces).prefix(100)),

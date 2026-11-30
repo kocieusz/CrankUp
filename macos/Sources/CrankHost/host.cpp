@@ -1,8 +1,8 @@
-// CoreAudio host for Copperline on macOS. One AUHAL unit pulls the guitar input
+// CoreAudio host for CrankUp on macOS. One AUHAL unit pulls the guitar input
 // and renders the processed stereo signal in the same I/O callback, so the only
 // delay is the device buffer itself. When input and output are different devices,
 // a private aggregate device with drift compensation keeps them on one clock.
-#include "copper_host.h"
+#include "crank_host.h"
 #include "../../../engine/dsp.hpp"
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/CoreAudio.h>
@@ -13,7 +13,7 @@
 #include <string>
 
 namespace {
-using copper::Spec;
+using crankup::Spec;
 
 AudioObjectPropertyAddress address(AudioObjectPropertySelector selector, AudioObjectPropertyScope scope = kAudioObjectPropertyScopeGlobal) {
     return {selector, scope, kAudioObjectPropertyElementMain};
@@ -86,7 +86,7 @@ struct Host {
     AudioComponentInstance unit = nullptr;
     AudioDeviceID device = 0, aggregate = 0;
     bool running = false, hasInput = false;
-    copper::Engine dsp;
+    crankup::Engine dsp;
     std::string error;
     std::vector<float> input, left, right;
     UInt32 capacity = 0;
@@ -157,7 +157,7 @@ AudioDeviceID makeAggregate(AudioDeviceID in, AudioDeviceID out) {
     getProperty(in, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, inRate);
     if (outRate > 0 && inRate != outRate) setProperty(in, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, outRate);
     CFStringRef inUID = cfString(text(in, kAudioDevicePropertyDeviceUID)), outUID = cfString(text(out, kAudioDevicePropertyDeviceUID));
-    CFStringRef uid = CFStringCreateWithFormat(nullptr, nullptr, CFSTR("com.copperline.monitor.%d"), int(getpid()));
+    CFStringRef uid = CFStringCreateWithFormat(nullptr, nullptr, CFSTR("com.crankup.monitor.%d"), int(getpid()));
     int one = 1; CFNumberRef yes = CFNumberCreate(nullptr, kCFNumberIntType, &one);
     auto dict = [] { return CFDictionaryCreateMutable(nullptr, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks); };
     CFMutableDictionaryRef first = dict(), second = dict(), description = dict();
@@ -167,7 +167,7 @@ AudioDeviceID makeAggregate(AudioDeviceID in, AudioDeviceID out) {
     const void* subs[] = {first, second};
     CFArrayRef list = CFArrayCreate(nullptr, subs, 2, &kCFTypeArrayCallBacks);
     CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceUIDKey), uid);
-    CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceNameKey), CFSTR("Copperline"));
+    CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceNameKey), CFSTR("CrankUp"));
     CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceIsPrivateKey), yes);
     CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceSubDeviceListKey), list);
     CFDictionarySetValue(description, CFSTR(kAudioAggregateDeviceMainSubDeviceKey), outUID);
@@ -267,16 +267,16 @@ int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOu
 } // namespace
 
 extern "C" {
-int copper_devices(CopperDevice* out, int capacity) {
+int crank_devices(CrankDevice* out, int capacity) {
     int count = 0;
     for (AudioDeviceID id : deviceList()) {
         // Skip our own aggregate and devices without any audio streams.
         int ins = channels(id, kAudioObjectPropertyScopeInput), outs = channels(id, kAudioObjectPropertyScopeOutput);
         std::string uid = text(id, kAudioDevicePropertyDeviceUID);
-        if ((ins == 0 && outs == 0) || uid.rfind("com.copperline.", 0) == 0) continue;
+        if ((ins == 0 && outs == 0) || uid.rfind("com.crankup.", 0) == 0) continue;
         if (out && count < capacity) {
-            CopperDevice& d = out[count];
-            d = CopperDevice{};
+            CrankDevice& d = out[count];
+            d = CrankDevice{};
             d.id = id; d.inputs = ins; d.outputs = outs;
             std::strncpy(d.name, text(id, kAudioObjectPropertyName).c_str(), sizeof d.name - 1);
             std::strncpy(d.uid, uid.c_str(), sizeof d.uid - 1);
@@ -290,13 +290,13 @@ int copper_devices(CopperDevice* out, int capacity) {
     }
     return count;
 }
-unsigned copper_default_device(int input) {
+unsigned crank_default_device(int input) {
     AudioDeviceID id = 0;
     getProperty(kAudioObjectSystemObject, input ? kAudioHardwarePropertyDefaultInputDevice : kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, id);
     return id;
 }
-int copper_start(unsigned inputDevice, int inputChannel, unsigned outputDevice, int firstOutput, int frames) {
-    copper_stop();
+int crank_start(unsigned inputDevice, int inputChannel, unsigned outputDevice, int firstOutput, int frames) {
+    crank_stop();
     host.error.clear(); host.lost = 0; host.overruns = 0; host.overloads = 0; host.blocks = 0;
     if (!configure(inputDevice, inputChannel, outputDevice, firstOutput, frames)) { std::string keep = host.error; teardown(); host.error = keep; return 0; }
     try {
@@ -308,13 +308,13 @@ int copper_start(unsigned inputDevice, int inputChannel, unsigned outputDevice, 
     host.running = true;
     return 1;
 }
-void copper_stop(void) { teardown(); }
-int copper_graph(const CopperSpec* specs, int count, float inputDb, float outputDb, int bypass) {
-    if (count < 0 || count > copper::maxPedals || (count && !specs) || !std::isfinite(inputDb) || !std::isfinite(outputDb)) return host.fail("Invalid effect chain.");
+void crank_stop(void) { teardown(); }
+int crank_graph(const CrankSpec* specs, int count, float inputDb, float outputDb, int bypass) {
+    if (count < 0 || count > crankup::maxPedals || (count && !specs) || !std::isfinite(inputDb) || !std::isfinite(outputDb)) return host.fail("Invalid effect chain.");
     std::vector<Spec> chain(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i) {
         chain[size_t(i)] = Spec{specs[i].id, specs[i].kind, specs[i].enabled, specs[i].a, specs[i].b, specs[i].c, specs[i].d};
-        int verdict = copper::validate(chain[size_t(i)]);
+        int verdict = crankup::validate(chain[size_t(i)]);
         if (verdict) return host.fail(verdict == 1 ? "Unknown effect." : "Effect parameter out of range.");
     }
     try {
@@ -324,7 +324,7 @@ int copper_graph(const CopperSpec* specs, int count, float inputDb, float output
         return 1;
     } catch (...) { return host.fail("Could not prepare the effect chain."); }
 }
-int copper_impulse(int id, const float* samples, int count, int rate) {
+int crank_impulse(int id, const float* samples, int count, int rate) {
     if (count < 0 || count > 65536 || (count > 0 && (!samples || rate < 8000 || rate > 384000))) return host.fail("Invalid IR file.");
     try {
         std::vector<float> ir;
@@ -336,12 +336,12 @@ int copper_impulse(int id, const float* samples, int count, int rate) {
         return 1;
     } catch (...) { return host.fail("Could not load the impulse."); }
 }
-void copper_metrics(CopperMetrics* out) {
+void crank_metrics(CrankMetrics* out) {
     if (!out) return;
     out->inputPeak = host.inputPeak.exchange(0); out->outputPeak = host.outputPeak.exchange(0); out->load = host.load.exchange(0);
     out->overruns = host.overruns.load(); out->overloads = host.overloads.load(); out->blocks = host.blocks.load();
     out->running = host.running; out->lost = host.lost.load();
     out->rate = host.rate; out->frames = host.frames; out->latencyMs = host.latencyMs;
 }
-const char* copper_error(void) { return host.error.c_str(); }
+const char* crank_error(void) { return host.error.c_str(); }
 }

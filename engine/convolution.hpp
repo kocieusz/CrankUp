@@ -5,7 +5,7 @@
 #include <complex>
 #include <vector>
 
-namespace copper {
+namespace crankup {
 constexpr double pi = 3.14159265358979323846;
 using Complex = std::complex<float>;
 constexpr int hop = 64, fftSize = 2 * hop;
@@ -146,4 +146,4 @@ inline std::vector<float> resampleIR(const std::vector<float>& input, double fro
     }
     return result;
 }
-} // namespace copper
+} // namespace crankup

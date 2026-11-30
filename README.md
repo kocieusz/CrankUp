@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="brand/copperline-banner-dark.png">
-    <img src="brand/copperline-banner.png" alt="Copperline" width="720">
+    <source media="(prefers-color-scheme: dark)" srcset="brand/crankup-banner-dark.png">
+    <img src="brand/crankup-banner.png" alt="CrankUp" width="720">
   </picture>
 </p>
 
@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest_release-0C7F79?style=for-the-badge&labelColor=1C1B19"></a>
+  <a href="https://github.com/masluny/CrankUp/releases/latest"><img alt="Download the latest release" src="https://img.shields.io/badge/download-latest_release-0C7F79?style=for-the-badge&labelColor=1C1B19"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/masluny/Copperline/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/masluny/Copperline?color=0C7F79&label=release"></a>
-  <a href="https://github.com/masluny/Copperline/actions/workflows/build.yml"><img alt="Build" src="https://github.com/masluny/Copperline/actions/workflows/build.yml/badge.svg"></a>
+  <a href="https://github.com/masluny/CrankUp/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/masluny/CrankUp?color=0C7F79&label=release"></a>
+  <a href="https://github.com/masluny/CrankUp/actions/workflows/build.yml"><img alt="Build" src="https://github.com/masluny/CrankUp/actions/workflows/build.yml/badge.svg"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%2F%2011-1C1B19?logo=windows&logoColor=white">
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-1C1B19?logo=apple&logoColor=white">
   <img alt="C++17" src="https://img.shields.io/badge/engine-C%2B%2B17-0C7F79">
@@ -24,10 +24,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/hero.png" alt="Copperline on macOS, light and dark appearance" width="900">
+  <img src="docs/hero.png" alt="CrankUp on macOS, light and dark appearance" width="900">
 </p>
 
-## Why Copperline
+## Why CrankUp
 
 - **Nothing waits.** Effects run inside the audio driver's callback with no extra buffer, so at 48 kHz a 32-sample buffer means 0.67 ms. The heaviest drives add 0.09 ms.
 - **Clean distortion.** Fuzz and Distortion run at eight times the sample rate with anti-derivative anti-aliasing, so aliasing stays near −90 dB even on high notes.
@@ -43,9 +43,12 @@
 
 | Windows 10/11 x64 | macOS 14+ (Apple Silicon and Intel) |
 | --- | --- |
-| [`Copperline-…-Windows-Setup.exe`](https://github.com/masluny/Copperline/releases/latest)<br>Per-user install, no administrator rights.<br>Needs your interface's ASIO x64 driver. | [`Copperline-…-macOS.dmg`](https://github.com/masluny/Copperline/releases/latest)<br>Drag Copperline into Applications.<br>Not notarised: on first launch, use **System Settings → Privacy & Security → Open Anyway**. |
+| [`CrankUp-…-Windows-Setup.exe`](https://github.com/masluny/CrankUp/releases/latest)<br>Per-user install, no administrator rights.<br>Needs your interface's ASIO x64 driver. | [`CrankUp-…-macOS.dmg`](https://github.com/masluny/CrankUp/releases/latest)<br>Drag CrankUp into Applications.<br>Not notarised: on first launch, use **System Settings → Privacy & Security → Open Anyway**. |
 
 Plug in, choose your interface in **Audio Settings**, and press **Start Monitoring**.
+
+> [!NOTE]
+> CrankUp was called **Copperline** up to version 2.2. On Windows the installer replaces Copperline. On both systems, the first launch brings over your last chain, audio devices and appearance.
 
 The [user guide](docs/GUIDE.md) covers:
 - setup with a Focusrite Scarlett Solo
@@ -57,11 +60,11 @@ The [user guide](docs/GUIDE.md) covers:
 
 | macOS · light | macOS · dark |
 | --- | --- |
-| <img src="docs/macos-light.png" alt="Copperline on macOS, light"> | <img src="docs/macos-dark.png" alt="Copperline on macOS, dark"> |
+| <img src="docs/macos-light.png" alt="CrankUp on macOS, light"> | <img src="docs/macos-dark.png" alt="CrankUp on macOS, dark"> |
 
 | Windows · light | Windows · dark |
 | --- | --- |
-| <img src="docs/windows-light.png" alt="Copperline on Windows, light"> | <img src="docs/windows-dark.png" alt="Copperline on Windows, dark"> |
+| <img src="docs/windows-light.png" alt="CrankUp on Windows, light"> | <img src="docs/windows-dark.png" alt="CrankUp on Windows, dark"> |
 
 | Presets | Add an effect | Audio settings |
 | :---: | :---: | :---: |
@@ -128,7 +131,7 @@ The [user guide](docs/GUIDE.md) covers:
 | Funk & Filters | Quack Sixteen, Talking Lead, Low Envelope, Glass Phase |
 | Classic Tones | British Crunch, Glass Chorus, Iron Rhythm, Midnight Lead |
 
-Presets are `.copper` XML files and open on both systems.
+Presets are `.crankup` XML files and open on both systems. Presets saved as `.copper` by earlier versions still open.
 
 ## Build from source
 
@@ -141,8 +144,8 @@ Presets are `.copper` XML files and open on both systems.
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.2.0                        # universal app and DMG in dist/
-swift run --package-path macos Copperline    # run during development
+macos/bundle.sh 2.3.0                        # universal app and DMG in dist/
+swift run --package-path macos CrankUp    # run during development
 ```
 
 On every push, [GitHub Actions](.github/workflows/build.yml) runs on Windows and macOS:
@@ -164,4 +167,4 @@ Pushing a `v*` tag publishes both installers as a release.
 | [`brand/`](brand) | Logo and app icons |
 | [`docs/`](docs) | [User guide](docs/GUIDE.md) and screenshots |
 
-The [changelog](CHANGELOG.md) lists what changed in each version. Version 1.5, the original Windows-only app, is on the [`copperline-1.5`](https://github.com/masluny/Copperline/tree/copperline-1.5) branch.
+The [changelog](CHANGELOG.md) lists what changed in each version. Version 1.5, the original Windows-only app released as Copperline, is on the [`copperline-1.5`](https://github.com/masluny/CrankUp/tree/copperline-1.5) branch.

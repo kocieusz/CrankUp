@@ -1,4 +1,4 @@
-# Copperline user guide
+# CrankUp user guide
 
 ## Getting started
 
@@ -11,12 +11,12 @@
 
 ### macOS
 
-1. Open the DMG and drag **Copperline** into Applications.
+1. Open the DMG and drag **CrankUp** into Applications.
 2. The app is not notarised by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**.
 3. In **Audio Settings**, choose your interface for both input and output, then the guitar channel and a 32-sample buffer. On a 3rd-gen Scarlett Solo, the guitar channel is **IN 2**.
 4. Click **Start Monitoring** (or press Space) and allow access to audio input.
 
-Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, Copperline joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
+Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, CrankUp joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
 
 ## The interface
 
@@ -41,19 +41,21 @@ The signal flows from **IN** to **OUT** through the modules on the signal path.
 
 ## Presets and impulses
 
-**Save** writes a `.copper` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\Copperline`, on macOS in `~/Library/Application Support/Copperline`.
+**Save** writes a `.crankup` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\CrankUp`, on macOS in `~/Library/Application Support/CrankUp`.
+
+**Coming from Copperline.** CrankUp was called Copperline up to version 2.2. **Open** still reads `.copper` presets. On first launch CrankUp copies your last chain, audio devices and appearance from Copperline once, and leaves the old folder as it was, so you can delete it. On Windows the CrankUp installer replaces Copperline in Apps and removes its program folder and shortcuts.
 
 To use your own cabinet, select **Cabinet** and load an **IR WAV**. The importer reads PCM 8/16/24/32-bit and float 32/64-bit, and sums stereo to mono. The engine converts the sample rate and uses the first 4096 samples, about 85 ms at 48 kHz.
 
 ## Streaming your guitar (Windows)
 
-Start monitoring and switch on **Stream Audio** in the top bar. Share the **Copperline** window with audio in your call or streaming app, and your audience hears the guitar in stereo after the whole chain and the master level.
+Start monitoring and switch on **Stream Audio** in the top bar. Share the **CrankUp** window with audio in your call or streaming app, and your audience hears the guitar in stereo after the whole chain and the master level.
 
 - **Monitoring on the interface.** In **Audience output**, choose a virtual cable or another output you don't listen to. You hear the interface, and Windows gets a separate copy.
 - **One monitor through Windows.** Untick **Keep parallel ASIO monitoring** to listen through the same Windows output the stream uses. This can add headphone latency.
 - **Main Windows output.** The switch shows **Stream Audio · Auto**, and the guitar is already available to capture.
 
-On macOS, Copperline's audio goes to the selected output like any other app. Discord, OBS and similar tools capture it with system or app audio.
+On macOS, CrankUp's audio goes to the selected output like any other app. Discord, OBS and similar tools capture it with system or app audio.
 
 ## Latency
 
@@ -68,4 +70,4 @@ On macOS, Copperline's audio goes to the selected output like any other app. Dis
 - **You hear the dry and processed guitar together:** turn off Direct Monitor on the interface.
 - **Crackles:** raise the buffer to 64 or 128 samples.
 - **macOS says it can't open the app:** use **System Settings → Privacy & Security → Open Anyway**.
-- **macOS has no access to the input:** allow Copperline under **Privacy & Security → Microphone**.
+- **macOS has no access to the input:** allow CrankUp under **Privacy & Security → Microphone**.

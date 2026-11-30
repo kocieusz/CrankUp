@@ -20,13 +20,13 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Path=System.IO.Path;
 
-[assembly: AssemblyTitle("Copperline")]
+[assembly: AssemblyTitle("CrankUp")]
 [assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
-[assembly: AssemblyProduct("Copperline Guitar Effects")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyProduct("CrankUp Guitar Effects")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
-namespace Copperline {
+namespace CrankUp {
 class App {
     readonly Window win; readonly bool testing; Rig rig; bool playing,changing,dirty,bypass;
     readonly DispatcherTimer timer; Native.Info info; int channel=-1,activeChannel; string clsid,deviceName;
@@ -36,7 +36,8 @@ class App {
     int requestedFrames=32;
     string shareEndpoint="@default",shareLabel="Windows · Default playback device",shareError;
     readonly Dictionary<int,Impulse> uploaded=new Dictionary<int,Impulse>();
-    readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Copperline");
+    readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CrankUp");
+    readonly string legacyFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Copperline");
     static readonly string[] rowNames={"Up","Down","Copy","Remove"};
     double holdIn=-60,holdOut=-60; DateTime lastReset=DateTime.MinValue;
     ListBox chain; Slider master;
@@ -55,7 +56,7 @@ class App {
         t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;
     }
     static T ReadView<T>(string name){
-        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline."+name+".xaml"))return (T)XamlReader.Load(stream);
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("CrankUp."+name+".xaml"))return (T)XamlReader.Load(stream);
     }
     T Get<T>(string name) where T:FrameworkElement{return (T)win.FindName(name);}
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr hwnd,int attribute,ref int value,int size);
@@ -104,7 +105,7 @@ class App {
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};}
     static TextBlock Label(string s,double size,string key){var t=new TextBlock{Text=s,FontSize=size,VerticalAlignment=VerticalAlignment.Center};t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;}
     void Click(string name,Action action){Get<Button>(name).Click+=delegate{Guard(action);};}
-    void Guard(Action f){try{f();}catch(Exception e){if(testing)throw;MessageBox.Show(win,e.Message,"Copperline",MessageBoxButton.OK,MessageBoxImage.Information);}}
+    void Guard(Action f){try{f();}catch(Exception e){if(testing)throw;MessageBox.Show(win,e.Message,"CrankUp",MessageBoxButton.OK,MessageBoxImage.Information);}}
     static List<KeyValuePair<string,string>> Drivers() {
         var list=new List<KeyValuePair<string,string>>();
         using(var root=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\ASIO")) if(root!=null)
@@ -124,7 +125,8 @@ class App {
         if(drivers.Count>0){clsid=drivers[0].Value;deviceName=drivers[0].Key;}
         string recovery=null;
         if(!testing)try{
-            string state=Path.Combine(folder,"session.copper");if(File.Exists(state)) rig=Rig.Read(state);
+            Legacy.Migrate(legacyFolder,folder);
+            string state=Path.Combine(folder,"session.crankup");if(File.Exists(state)) rig=Rig.Read(state);
             string device=Path.Combine(folder,"device.xml");
             if(File.Exists(device)) {
                 var x=XElement.Load(device);string saved=(string)x.Attribute("driver");
@@ -166,7 +168,7 @@ class App {
         timer.Tick+=delegate{Guard(Tick);};
         win.Closing+=delegate{timer.Stop();Native.fxClose();playing=false;
             if(!testing)try{
-                Directory.CreateDirectory(folder);rig.Write(Path.Combine(folder,"session.copper"));
+                Directory.CreateDirectory(folder);rig.Write(Path.Combine(folder,"session.crankup"));
                 new XElement("device",new XAttribute("driver",clsid??""),new XAttribute("input",channel),new XAttribute("outputPair",outputPair),
                     new XAttribute("endpoint",endpoint),new XAttribute("outputLabel",outputLabel),
                     new XAttribute("shareEndpoint",shareEndpoint),new XAttribute("shareLabel",shareLabel),
@@ -337,16 +339,16 @@ class App {
         use.Click+=delegate{choose();};
         tones.MouseDoubleClick+=(s,e)=>{if(ItemsControl.ContainerFromElement(tones,e.OriginalSource as DependencyObject) is ListBoxItem){choose();e.Handled=true;}};
         ((Button)dialog.FindName("OpenFile")).Click+=delegate{
-            var open=new OpenFileDialog{Filter="Copperline preset (*.copper)|*.copper"};
+            var open=new OpenFileDialog{Filter=Legacy.OpenFilter};
             if(open.ShowDialog(dialog)==true){file=open.FileName;dialog.DialogResult=true;}
         };
         banks.SelectedIndex=Math.Max(0,Array.FindIndex(entries,a=>Array.IndexOf(a,current)>=0));
         if(onShown!=null)dialog.ContentRendered+=delegate{onShown(dialog);};
         if(dialog.ShowDialog()==true)Replace(()=>file!=null?Rig.Read(file):Rig.Factory(selected));
     }
-    void OpenFile(){var open=new OpenFileDialog{Filter="Copperline preset (*.copper)|*.copper"};if(open.ShowDialog(win)==true){string file=open.FileName;Replace(()=>Rig.Read(file));}}
+    void OpenFile(){var open=new OpenFileDialog{Filter=Legacy.OpenFilter};if(open.ShowDialog(win)==true){string file=open.FileName;Replace(()=>Rig.Read(file));}}
     void Replace(Func<Rig> next){if(dirty && MessageBox.Show(win,"Discard the changes to the current preset?","Change preset",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;SetRig(next());}
-    void Save(){var d=new SaveFileDialog{Filter="Copperline preset (*.copper)|*.copper",DefaultExt=".copper",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
+    void Save(){var d=new SaveFileDialog{Filter=Legacy.Filter,DefaultExt=".crankup",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
         if(d.ShowDialog(win)!=true)return;string old=rig.Name;rig.Name=Path.GetFileNameWithoutExtension(d.FileName);
         try{rig.Write(d.FileName);}catch{rig.Name=old;throw;}dirty=false;Title();}
     void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass On":"Bypass";if(bypass)button.Style=(Style)win.FindResource("InkButton");else button.ClearValue(FrameworkElement.StyleProperty);}
@@ -355,7 +357,7 @@ class App {
         button.IsEnabled=!automatic;button.IsChecked=automatic||shareRequested;
         button.Content=automatic?"Stream Audio · Auto":"Stream Audio";
         button.ToolTip=shareError??(automatic?"With a Windows output the guitar is already available to capture. Turn on audio sharing in your call or streaming app.":
-            !shareRequested?"Share the processed guitar as the audio of the Copperline window.":
+            !shareRequested?"Share the processed guitar as the audio of the CrankUp window.":
             (playing?"Guitar for your audience → ":"Once monitoring starts, the guitar goes to → ")+shareLabel);
     }
     void ApplySharing(){
@@ -456,7 +458,7 @@ class App {
         Action describeShare=()=>{
             var pick=output.SelectedItem as OutputChoice;bool auto=pick!=null&&pick.Endpoint.Length>0;
             shareOptions.Visibility=auto?Visibility.Collapsed:Visibility.Visible;
-            shareHint.Text=auto?"The selected Windows output already carries the processed guitar. Turn on audio when you share the Copperline window.":
+            shareHint.Text=auto?"The selected Windows output already carries the processed guitar. Turn on audio when you share the CrankUp window.":
                 parallel.IsChecked==true?"Plug your headphones into the Solo. For the stream, pick a separate device or a virtual cable so you don't hear the guitar twice.":
                 "With the switch on you hear the guitar through the selected Windows output, which may add latency.";
         };
@@ -631,7 +633,7 @@ class App {
         bool smoke=args.Length==2&&args[0]=="--ui-test";
         try{var app=new Application();app.Resources=ReadView<ResourceDictionary>("Theme");
             var ui=new App(smoke);if(smoke)ui.Smoke(args[1]);else ui.Run();return 0;}
-        catch(Exception e){if(smoke)File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"Copperline",MessageBoxButton.OK,MessageBoxImage.Error);return 1;}
+        catch(Exception e){if(smoke)File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"CrankUp",MessageBoxButton.OK,MessageBoxImage.Error);return 1;}
     }
 }
 }

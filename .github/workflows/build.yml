@@ -25,26 +25,55 @@ jobs:
       - name: Installer
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '2.2.0' }
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '2.3.0' }
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc /Q "/DAppVersion=$version" windows\installer\copperline.iss
+          & $iscc /Q "/DAppVersion=$version" windows\installer\crankup.iss
           if ($LASTEXITCODE) { throw 'Installer build failed.' }
           Get-ChildItem dist
       - name: Installer smoke test
         shell: pwsh
         run: |
           $setup = (Get-ChildItem dist\*-Windows-Setup.exe | Select-Object -First 1).FullName
-          $dir = Join-Path $env:RUNNER_TEMP 'CopperlineInstall'
+          $dir = Join-Path $env:RUNNER_TEMP 'CrankUpInstall'
           $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$dir" -Wait -PassThru
           if ($p.ExitCode) { throw "Setup exited with $($p.ExitCode)" }
-          foreach ($f in 'Copperline.exe','CopperDSP.dll','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Installer did not place $f" } }
-          $ui = Start-Process (Join-Path $dir 'Copperline.exe') -ArgumentList "--ui-test $env:RUNNER_TEMP\installed.png" -Wait -PassThru
+          foreach ($f in 'CrankUp.exe','CrankUpDSP.dll','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Installer did not place $f" } }
+          $ui = Start-Process (Join-Path $dir 'CrankUp.exe') -ArgumentList "--ui-test $env:RUNNER_TEMP\installed.png" -Wait -PassThru
           if ($ui.ExitCode) { Get-Content "$env:RUNNER_TEMP\installed.png.log"; throw 'The installed app failed its UI test.' }
           Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
-          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $dir 'Copperline.exe')); $i++) { Start-Sleep 1 }
-          if (Test-Path (Join-Path $dir 'Copperline.exe')) { throw 'Uninstall left the program behind.' }
+          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $dir 'CrankUp.exe')); $i++) { Start-Sleep 1 }
+          if (Test-Path (Join-Path $dir 'CrankUp.exe')) { throw 'Uninstall left the program behind.' }
           Write-Host 'Installer: silent install, UI test of the installed app and uninstall passed.'
+      - name: Upgrade from Copperline 2.2.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The app was called Copperline until 2.2. Install that release, then CrankUp over it.
+          gh release download v2.2.0 --repo $env:GITHUB_REPOSITORY --pattern '*-Windows-Setup.exe' --dir legacy
+          $silent = '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER'
+          $old = (Get-ChildItem legacy\*-Windows-Setup.exe | Select-Object -First 1).FullName
+          if ((Start-Process $old -ArgumentList $silent -Wait -PassThru).ExitCode) { throw 'Copperline 2.2.0 setup failed.' }
+          $programs = Join-Path $env:LOCALAPPDATA 'Programs'
+          $legacyDir = Join-Path $programs 'Copperline'
+          if (!(Test-Path (Join-Path $legacyDir 'Copperline.exe'))) { throw 'Copperline 2.2.0 is not where the upgrade expects it.' }
+          $setup = (Get-ChildItem dist\*-Windows-Setup.exe | Select-Object -First 1).FullName
+          if ((Start-Process $setup -ArgumentList $silent -Wait -PassThru).ExitCode) { throw 'CrankUp setup failed over Copperline.' }
+          $dir = Join-Path $programs 'CrankUp'
+          foreach ($f in 'CrankUp.exe','CrankUpDSP.dll','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Upgrade did not place $f in $dir" } }
+          if (Test-Path $legacyDir) { Get-ChildItem $legacyDir; throw 'The Copperline folder was left behind.' }
+          $menu = [Environment]::GetFolderPath('Programs')
+          if (Test-Path (Join-Path $menu 'Copperline.lnk')) { throw 'The Copperline shortcut was left behind.' }
+          if (!(Test-Path (Join-Path $menu 'CrankUp.lnk'))) { throw 'The CrankUp shortcut is missing.' }
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1E2B5A-6D3F-4B8E-9A71-3C0F5D2E4B19}_is1'
+          $name = (Get-ItemProperty $key).DisplayName
+          if ($name -ne 'CrankUp') { throw "Apps lists '$name' instead of CrankUp." }
+          Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
+          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $dir 'CrankUp.exe')); $i++) { Start-Sleep 1 }
+          if (Test-Path (Join-Path $dir 'CrankUp.exe')) { throw 'Uninstall left CrankUp behind.' }
+          if (Test-Path $key) { throw 'Uninstall left the Apps entry behind.' }
+          Write-Host 'Upgrade: Copperline 2.2.0 replaced by CrankUp, old folder and shortcut removed, entry renamed, clean uninstall.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -71,14 +100,14 @@ jobs:
         run: |
           swift build -c release
           BIN=$(swift build -c release --show-bin-path)
-          "$BIN/Copperline" --selftest
-          "$BIN/Copperline" --export-tones ../factory-tones.txt
+          "$BIN/CrankUp" --selftest
+          "$BIN/CrankUp" --export-tones ../factory-tones.txt
           ../tone_probe ../factory-tones.txt ../factory-levels.csv
           "$BIN/HostCheck"
-          "$BIN/Copperline" --snapshot ../dist/screens
+          "$BIN/CrankUp" --snapshot ../dist/screens
       - name: Universal app and DMG
         run: |
-          VERSION=2.2.0
+          VERSION=2.3.0
           if [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           macos/bundle.sh "$VERSION" "$GITHUB_RUN_NUMBER"
       - uses: actions/upload-artifact@v4
@@ -110,4 +139,4 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
             artifacts/windows/dist/*.exe artifacts/macos/dist/*.dmg \
-            --title "Copperline $VERSION" --notes-file .github/release-notes.md
+            --title "CrankUp $VERSION" --notes-file .github/release-notes.md

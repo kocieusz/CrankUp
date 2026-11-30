@@ -91,7 +91,7 @@ struct Host {
     std::atomic<unsigned> shareWriters{0};
     std::vector<playback::Device> endpoints;
     bool external=false;
-    copper::Engine dsp; std::wstring error; LARGE_INTEGER frequency{};
+    crankup::Engine dsp; std::wstring error; LARGE_INTEGER frequency{};
     std::atomic<float> inputPeak{0},outputPeak{0},load{0};
     std::atomic<int> overruns{0},resyncs{0},reset{0};
     Host(){QueryPerformanceFrequency(&frequency);}
@@ -296,10 +296,10 @@ API int fxIR(int id,const float* ir,int n,int rate){
         host.dsp.setImpulse(id,std::move(samples),rate); return 1;
     }catch(...){return host.fail(L"Could not load the impulse.");}
 }
-API int fxGraph(const copper::Spec* specs,int count,float in,float out,int bypass){
-    if(count<0 || count>copper::maxPedals || (count && !specs) || !std::isfinite(in) || !std::isfinite(out)) return 0;
+API int fxGraph(const crankup::Spec* specs,int count,float in,float out,int bypass){
+    if(count<0 || count>crankup::maxPedals || (count && !specs) || !std::isfinite(in) || !std::isfinite(out)) return 0;
     for(int i=0;i<count;++i) {
-        int verdict=copper::validate(specs[i]);
+        int verdict=crankup::validate(specs[i]);
         if(verdict==1) return host.fail(L"Unknown effect.");
         if(verdict==2)
             return host.fail(L"Effect parameter out of range.");

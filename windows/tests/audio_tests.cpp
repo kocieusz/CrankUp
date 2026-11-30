@@ -13,7 +13,7 @@ thread_local size_t allocations=0;
 void* operator new(size_t n){if(watchAlloc)++allocations; if(auto p=std::malloc(n?n:1))return p;throw std::bad_alloc();}
 void operator delete(void* p) noexcept {std::free(p);}
 void operator delete(void* p,size_t) noexcept {std::free(p);}
-using namespace copper;
+using namespace crankup;
 using Clock=std::chrono::steady_clock;
 void check(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 Spec all[]={{1,Gate,1,-54,120,-65},{2,Compressor,1,-22,3,3},{3,Drive,1,9,4900,-3},
@@ -97,7 +97,7 @@ int hardware(const wchar_t* id) {
     // Explicit diagnostic mode never reads hardware input or plays a test signal.
     callbacks.switched=silentCallback;callbacks.timed=silentTimed;
     int result=2;
-    HWND owner=CreateWindowExW(0,L"STATIC",L"Copperline ASIO probe",WS_POPUP,0,0,1,1,nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
+    HWND owner=CreateWindowExW(0,L"STATIC",L"CrankUp ASIO probe",WS_POPUP,0,0,1,1,nullptr,nullptr,GetModuleHandle(nullptr),nullptr);
     std::cout<<"Opening installed ASIO driver.\n";
     if(fxAttach(id,owner)) {
         Info d;fxInfo(&d);std::cout<<"Attached: "<<d.rate<<" Hz, "<<d.frames<<" frames, "<<d.inputs<<" inputs, "<<d.outputs<<" outputs.\n";
@@ -124,7 +124,7 @@ void bridgeTest(){
             std::array<float,64> l,r;unsigned time=0;double carry=0;std::vector<float> rendered;
             for(int tick=0;tick<1100;tick++){
                 carry+=480.*source*(1+drift)/destination;
-                while(carry>=64){for(int i=0;i<64;i++,time++){l[i]=float(.28*std::sin(time*2*copper::pi*440/source));r[i]=-.5f*l[i];}
+                while(carry>=64){for(int i=0;i<64;i++,time++){l[i]=float(.28*std::sin(time*2*crankup::pi*440/source));r[i]=-.5f*l[i];}
                     check(bridge.push(l.data(),r.data(),64),"bridge overflow");carry-=64;}
                 float stereo[960];bridge.pull(stereo,480);
                 if(tick>20)for(int i=0;i<480;i++){check(std::abs(stereo[2*i+1]+.5f*stereo[2*i])<.00001,"stereo separation");rendered.push_back(stereo[2*i]);}

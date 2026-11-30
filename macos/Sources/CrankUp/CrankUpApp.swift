@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct CopperlineApp: App {
+struct CrankUpApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var studio: Studio
 
@@ -21,7 +21,7 @@ struct CopperlineApp: App {
     }
 
     var body: some Scene {
-        Window("Copperline", id: "main") {
+        Window("CrankUp", id: "main") {
             ContentView()
                 .environment(studio)
                 .frame(minWidth: 1020, minHeight: 690)

@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
- <!-- Copperline colour tokens. These are the light values; App.ApplyTheme replaces them
+ <!-- CrankUp colour tokens. These are the light values; App.ApplyTheme replaces them
       for dark mode, so every view refers to them with DynamicResource. Same tokens as macOS. -->
  <SolidColorBrush x:Key="Paper" Color="#ECE8E0"/><SolidColorBrush x:Key="Surface" Color="#F8F6F1"/><SolidColorBrush x:Key="Raised" Color="#FFFFFF"/>
  <SolidColorBrush x:Key="Well" Color="#E4DFD5"/><SolidColorBrush x:Key="Line" Color="#D6D0C4"/><SolidColorBrush x:Key="Ink" Color="#1C1B19"/>

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Xml.Linq;
 
-namespace Copperline {
+namespace CrankUp {
 internal sealed class FactoryTone {
     public readonly string Bank, Name, Hint;
     public readonly double Master;

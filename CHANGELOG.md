@@ -1,5 +1,14 @@
 # Changelog
 
+Versions up to 2.2.0 were released as Copperline.
+
+## 2.3.0
+
+- **Copperline is now CrankUp.** The new name is on the app, the installers, the window titles and the logo.
+- **Your settings come along.** On first launch CrankUp copies your last chain, audio devices and appearance from Copperline. New presets save as `.crankup`, and `.copper` presets still open.
+- **The Windows installer replaces Copperline.** It moves a default install to a CrankUp folder, removes the old program files and shortcuts, and lists the app as CrankUp in Apps. CI tests this upgrade from the real 2.2.0 installer.
+- **Fix (Windows):** the effect name in the editor was cut off after switching to an effect with a longer name.
+
 ## 2.2.0
 
 - **Dark mode.** Choose System, Light or Dark in the top bar. The choice is remembered, and System follows the Windows or macOS setting as it changes.
@@ -28,4 +37,4 @@
 
 ## 1.5.0
 
-The original Windows-only ASIO app with ten effects and 36 factory tones. It is kept on the [`copperline-1.5`](https://github.com/masluny/Copperline/tree/copperline-1.5) branch.
+The original Windows-only ASIO app with ten effects and 36 factory tones. It is kept on the [`copperline-1.5`](https://github.com/masluny/CrankUp/tree/copperline-1.5) branch.

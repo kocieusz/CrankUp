@@ -1,6 +1,6 @@
 import Foundation
 
-/// Model checks for CI: catalogue, glyphs, factory tones, .copper round trip and WAV import.
+/// Model checks for CI: catalogue, glyphs, factory tones, .crankup round trip, Copperline migration and WAV import.
 enum SelfTest {
     static func run() -> Bool {
         var failures = 0
@@ -18,7 +18,7 @@ enum SelfTest {
         }
         check(catalog.tones.count == 53 && catalog.tones.filter { $0.pedals.isEmpty }.count == 1, "53 factory entries, one empty chain")
         check(Set(catalog.tones.map(\.bank)) == Set(catalog.banks), "every bank is used")
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("copperline-selftest-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("crankup-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         for i in catalog.tones.indices {
@@ -27,7 +27,7 @@ enum SelfTest {
                 check(p.values.count == catalog.effects[p.kind].dials.count, "\(rig.name): value count")
                 check(zip(p.values, spec.values).allSatisfy { abs($0 - $1) < 1e-9 }, "\(rig.name): values inside the control ranges")
             }
-            let url = folder.appendingPathComponent("\(i).copper")
+            let url = folder.appendingPathComponent("\(i).crankup")
             do {
                 try rig.write(to: url)
                 let back = try Rig.read(from: url)
@@ -47,15 +47,37 @@ enum SelfTest {
             var rig = Rig.factory(3)
             if let c = rig.pedals.firstIndex(where: { $0.kind == 4 }) {
                 rig.pedals[c].ir = ir; rig.pedals[c].enabled = false
-                let url = folder.appendingPathComponent("ir.copper")
+                let url = folder.appendingPathComponent("ir.crankup")
                 if (try? rig.write(to: url)) != nil, let back = try? Rig.read(from: url) {
                     check(back.pedals[c].ir?.data == ir.data && back.pedals[c].ir?.rate == 96000 && !back.pedals[c].enabled, "embedded impulse round trip")
                 } else { check(false, "embedded impulse round trip") }
             }
         } else { check(false, "stereo PCM24 import") }
-        let bad = folder.appendingPathComponent("bad.copper")
-        try? "<copperline version='1' name='x'><pedal kind='123'/></copperline>".write(to: bad, atomically: true, encoding: .utf8)
+        let bad = folder.appendingPathComponent("bad.crankup")
+        try? "<crankup version='1' name='x'><pedal kind='123'/></crankup>".write(to: bad, atomically: true, encoding: .utf8)
         check((try? Rig.read(from: bad)) == nil, "invalid preset rejected")
+        // Presets and settings saved under the old name.
+        let tone = Rig.factory(5), old = folder.appendingPathComponent("Copperline"), new = folder.appendingPathComponent("CrankUp")
+        try? FileManager.default.createDirectory(at: old, withIntermediateDirectories: true)
+        if (try? tone.write(to: old.appendingPathComponent("session.copper"))) != nil,
+           let text = try? String(contentsOf: old.appendingPathComponent("session.copper"), encoding: .utf8) {
+            try? text.replacingOccurrences(of: "<crankup", with: "<copperline").replacingOccurrences(of: "</crankup>", with: "</copperline>")
+                .write(to: old.appendingPathComponent("session.copper"), atomically: true, encoding: .utf8)
+        }
+        try? Data("{}".utf8).write(to: old.appendingPathComponent("audio.json"))
+        check((try? Rig.read(from: old.appendingPathComponent("session.copper")))?.pedals.count == tone.pedals.count, "Copperline preset opens")
+        check(Studio.migrate(from: old, to: new) && (try? Rig.read(from: new.appendingPathComponent("session.crankup")))?.name == tone.name
+              && FileManager.default.fileExists(atPath: new.appendingPathComponent("audio.json").path), "settings migration")
+        try? Data("[]".utf8).write(to: new.appendingPathComponent("audio.json"))
+        check(!Studio.migrate(from: old, to: new) && (try? Data(contentsOf: new.appendingPathComponent("audio.json"))) == Data("[]".utf8), "migration keeps newer settings")
+        let suite = "crankup-selftest-\(UUID().uuidString)", legacySuite = suite + "-legacy"
+        if let mine = UserDefaults(suiteName: suite), let theirs = UserDefaults(suiteName: legacySuite) {
+            theirs.set("dark", forKey: "appearance")
+            check(Studio.savedAppearance(mine, legacy: theirs) == .dark, "appearance carried over")
+            theirs.set("light", forKey: "appearance")
+            check(Studio.savedAppearance(mine, legacy: theirs) == .dark, "carried appearance is not overwritten")
+            mine.removePersistentDomain(forName: suite); theirs.removePersistentDomain(forName: legacySuite)
+        }
         print(failures == 0 ? "macOS model checks passed: \(catalog.effects.count) effects, \(catalog.tones.count) factory entries, preset and WAV round trips." : "\(failures) model check(s) failed.")
         return failures == 0
     }

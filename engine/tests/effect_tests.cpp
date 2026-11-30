@@ -1,4 +1,4 @@
-// Objective checks for the Copperline 2.0 effects. Portable: builds with MSVC
+// Objective checks for the CrankUp 2.0 effects. Portable: builds with MSVC
 // on Windows and with clang elsewhere (no ASIO or Windows headers).
 #include "../dsp.hpp"
 #include <chrono>
@@ -8,7 +8,7 @@
 #include <random>
 #include <string>
 
-using namespace copper;
+using namespace crankup;
 namespace {
 int failures = 0;
 void check(bool ok, const std::string& what) {

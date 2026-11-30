@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace Copperline {
+namespace CrankUp {
 // The underlying Slider keeps keyboard navigation and UI Automation RangeValue.
 sealed class DialControl : Slider {
     static SolidColorBrush Paint(byte a,byte r,byte g,byte b) {

@@ -1,5 +1,5 @@
 #pragma once
-// Copperline 2.0 effect units. Every unit runs inside the ASIO callback, so
+// CrankUp 2.0 effect units. Every unit runs inside the ASIO callback, so
 // after construction it never allocates, locks or calls into the system.
 // The dry signal is never delayed. Fuzz is the only unit with latency: its
 // 4x oversampler adds about five samples (0.1 ms at 48 kHz).
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <vector>
 
-namespace copper {
+namespace crankup {
 namespace fx {
 constexpr double kPi = 3.14159265358979323846;
 
@@ -451,4 +451,4 @@ public:
     }
 };
 } // namespace fx
-} // namespace copper
+} // namespace crankup

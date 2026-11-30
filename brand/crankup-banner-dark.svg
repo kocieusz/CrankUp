@@ -10,6 +10,6 @@
   <path d="M157.5,88.1 A62,62 0 1 0 110,190 L170,190" fill="none" stroke="#ECE8E0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="200" cy="190" r="15" fill="#3DBDB3"/>
  </g>
- <text x="282" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="#ECE8E0" letter-spacing="-1">Copperline</text>
+ <text x="282" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="#ECE8E0" letter-spacing="-1">CrankUp</text>
  <text x="286" y="238" font-family="Avenir Next" font-weight="500" font-size="30" fill="#A39E94" letter-spacing="1">Guitar effects for Windows and macOS</text>
 </svg>

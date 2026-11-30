@@ -1,4 +1,4 @@
-import CopperHost
+import CrankHost
 import Foundation
 import Observation
 
@@ -40,8 +40,8 @@ struct AudioChoice: Codable, Equatable {
     var outputDevice: AudioDevice? { devices.first { $0.uid == choice.outputUID && $0.outputs > 0 } }
 
     func refreshDevices() {
-        var raw = [CopperDevice](repeating: CopperDevice(), count: 128)
-        let n = Int(copper_devices(&raw, 128))
+        var raw = [CrankDevice](repeating: CrankDevice(), count: 128)
+        let n = Int(crank_devices(&raw, 128))
         devices = raw.prefix(min(n, 128)).map { d in
             var d = d
             let name = withUnsafeBytes(of: &d.name) { String(cString: $0.bindMemory(to: CChar.self).baseAddress!) }
@@ -51,12 +51,12 @@ struct AudioChoice: Codable, Equatable {
         // Prefer an interface that has both inputs and outputs, then the system defaults.
         if inputDevice == nil {
             let interface = devices.first { $0.inputs > 0 && $0.outputs >= 2 && !$0.name.localizedCaseInsensitiveContains("microphone") }
-            let fallback = devices.first { $0.id == copper_default_device(1) }
+            let fallback = devices.first { $0.id == crank_default_device(1) }
             if let pick = interface ?? fallback { choice.inputUID = pick.uid; choice.inputChannel = pick.inputs > 1 ? Audio.guitarChannel(pick) : 0 }
         }
         if outputDevice == nil {
             let same = devices.first { $0.uid == choice.inputUID && $0.outputs > 0 }
-            let fallback = devices.first { $0.id == copper_default_device(0) }
+            let fallback = devices.first { $0.id == crank_default_device(0) }
             if let pick = same ?? fallback { choice.outputUID = pick.uid; choice.outputPair = 0 }
         }
     }
@@ -71,8 +71,8 @@ struct AudioChoice: Codable, Equatable {
         let input = inputDevice
         uploaded.removeAll()
         publish(rig: rig, bypass: bypass)
-        let ok = copper_start(input?.id ?? 0, Int32(choice.inputChannel), output.id, Int32(choice.outputPair * 2), Int32(choice.frames))
-        guard ok == 1 else { problem = String(cString: copper_error()); return false }
+        let ok = crank_start(input?.id ?? 0, Int32(choice.inputChannel), output.id, Int32(choice.outputPair * 2), Int32(choice.frames))
+        guard ok == 1 else { problem = String(cString: crank_error()); return false }
         running = true
         problem = input == nil ? "No input: choose a device with a guitar input." : nil
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
@@ -84,32 +84,32 @@ struct AudioChoice: Codable, Equatable {
 
     func stop() {
         timer?.invalidate(); timer = nil
-        copper_stop()
+        crank_stop()
         running = false
         inputDb = -60; outputDb = -60; load = 0
     }
 
     /// Sends the chain to the engine. Impulses are uploaded only when they change.
     func publish(rig: Rig, bypass: Bool) {
-        var specs: [CopperSpec] = []
+        var specs: [CrankSpec] = []
         var active = Set<Int32>()
         for p in rig.pedals {
             active.insert(p.id)
             if uploaded[p.id] != p.ir?.token {
-                if let ir = p.ir { _ = ir.data.withUnsafeBufferPointer { copper_impulse(p.id, $0.baseAddress, Int32($0.count), Int32(ir.rate)) } }
-                else { _ = copper_impulse(p.id, nil, 0, 0) }
+                if let ir = p.ir { _ = ir.data.withUnsafeBufferPointer { crank_impulse(p.id, $0.baseAddress, Int32($0.count), Int32(ir.rate)) } }
+                else { _ = crank_impulse(p.id, nil, 0, 0) }
                 uploaded[p.id] = p.ir?.token
             }
             let v = p.values + [0, 0, 0, 0]
-            specs.append(CopperSpec(id: p.id, kind: Int32(p.kind), enabled: p.enabled ? 1 : 0, a: Float(v[0]), b: Float(v[1]), c: Float(v[2]), d: Float(v[3])))
+            specs.append(CrankSpec(id: p.id, kind: Int32(p.kind), enabled: p.enabled ? 1 : 0, a: Float(v[0]), b: Float(v[1]), c: Float(v[2]), d: Float(v[3])))
         }
         uploaded = uploaded.filter { active.contains($0.key) }
-        if copper_graph(specs, Int32(specs.count), 0, Float(rig.master), bypass ? 1 : 0) != 1 { problem = String(cString: copper_error()) }
+        if crank_graph(specs, Int32(specs.count), 0, Float(rig.master), bypass ? 1 : 0) != 1 { problem = String(cString: crank_error()) }
     }
 
     private func tick() {
-        var m = CopperMetrics()
-        copper_metrics(&m)
+        var m = CrankMetrics()
+        crank_metrics(&m)
         if m.lost != 0 {
             stop()
             problem = "The audio device changed its settings or was disconnected. Start monitoring again."

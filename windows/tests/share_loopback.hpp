@@ -47,7 +47,7 @@ void run(){
             if(elapsed>=.85)break;
             while(blocks*64<elapsed*48000){
                 int side=blocks++%2;
-                for(auto& sample:sim.samples[0][side])sample=float(.0015*std::sin(position++*2.*copper::pi*660/48000));
+                for(auto& sample:sim.samples[0][side])sample=float(.0015*std::sin(position++*2.*crankup::pi*660/48000));
                 sim.cb->switched(side,1);
                 if(elapsed>.32)for(float v:sim.samples[1][side])monitorPeak=std::max(monitorPeak,std::abs(v));
             }

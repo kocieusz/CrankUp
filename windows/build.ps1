@@ -16,15 +16,15 @@ foreach ($entry in $vars) {
 $argsCPP = @('/nologo','/std:c++17','/O2','/Ob2','/fp:precise','/MT','/EHsc','/utf-8','/W4','/DUNICODE','/D_UNICODE')
 Push-Location $out
 try {
-    & cl @argsCPP /LD '..\src\asio_host.cpp' ole32.lib /link /OUT:CopperDSP.dll
+    & cl @argsCPP /LD '..\src\asio_host.cpp' ole32.lib /link /OUT:CrankUpDSP.dll
     if ($LASTEXITCODE) { throw 'C++ DSP build failed.' }
     $sdk = Join-Path $programs86 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.8'
     $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     $refs = @('WindowsBase','PresentationCore','PresentationFramework','System.Xaml','System.Xml.Linq','System.Xml','System.Core','System','mscorlib') | ForEach-Object { '/reference:'+(Join-Path $sdk ($_+'.dll')) }
-    $views = @('Main','Theme','AudioSettings','PresetPicker') | ForEach-Object { '/resource:..\src\'+$_+'.xaml,Copperline.'+$_+'.xaml' }
-    $catalog = '/resource:..\..\shared\catalog.xml,Copperline.catalog.xml'
+    $views = @('Main','Theme','AudioSettings','PresetPicker') | ForEach-Object { '/resource:..\src\'+$_+'.xaml,CrankUp.'+$_+'.xaml' }
+    $catalog = '/resource:..\..\shared\catalog.xml,CrankUp.catalog.xml'
     $modelSources=@('..\src\Model.cs','..\src\FactoryPresets.cs')
-    & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:winexe /codepage:65001 /out:Copperline.exe /win32icon:..\src\Copperline.ico /win32manifest:..\src\app.manifest @views $catalog @refs @modelSources '..\src\App.cs' '..\src\DialControl.cs'
+    & $csc /nologo /noconfig /nostdlib+ /optimize+ /platform:x64 /target:winexe /codepage:65001 /out:CrankUp.exe /win32icon:..\src\CrankUp.ico /win32manifest:..\src\app.manifest @views $catalog @refs @modelSources '..\src\App.cs' '..\src\DialControl.cs'
     if ($LASTEXITCODE) { throw 'WPF application build failed.' }
     if ($Tests) {
         & cl @argsCPP '..\tests\audio_tests.cpp' ole32.lib user32.lib /Fe:AudioTests.exe
@@ -45,7 +45,7 @@ try {
         if ($LASTEXITCODE) { throw 'Factory render test build failed.' }
         & .\ToneProbe.exe factory-tones.txt factory-levels.csv
         if ($LASTEXITCODE) { throw 'Factory render check failed.' }
-        $ui = Start-Process .\Copperline.exe -ArgumentList '--ui-test ui-test.png' -PassThru -Wait -WindowStyle Hidden
+        $ui = Start-Process .\CrankUp.exe -ArgumentList '--ui-test ui-test.png' -PassThru -Wait -WindowStyle Hidden
         if ($ui.ExitCode) { throw 'UI test failed. See ui-test.png.log.' }
     }
 } finally { Pop-Location }

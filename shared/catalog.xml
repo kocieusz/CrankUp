@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Copperline catalogue shared by the Windows and macOS apps.
+<!-- CrankUp catalogue shared by the Windows and macOS apps.
      Effect order is the engine kind (0..16) and must never change: presets store it. -->
 <catalog version="1">
  <effects>

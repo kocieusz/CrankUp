@@ -8,11 +8,11 @@ using System.Globalization;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace Copperline {
+namespace CrankUp {
 public static class Catalog {
     public static readonly XElement Root=Load();
     static XElement Load(){
-        using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline.catalog.xml")){
+        using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("CrankUp.catalog.xml")){
             if(stream==null)throw new InvalidDataException("The effect catalogue is missing.");
             var root=XDocument.Load(stream).Root;
             if(root==null||root.Name!="catalog"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Unknown effect catalogue.");
@@ -98,13 +98,26 @@ public class Pedal {
     }
     public Pedal Duplicate(){return new Pedal(Kind,Values){Enabled=Enabled,IR=IR};}
 }
+/// CrankUp was called Copperline until 2.3. Presets keep the same XML under a new root and
+/// extension; the old ones still open. The first start copies the old session and device choice once.
+public static class Legacy {
+    public const string Filter="CrankUp preset (*.crankup)|*.crankup",OpenFilter="CrankUp preset (*.crankup;*.copper)|*.crankup;*.copper";
+    public static bool Migrate(string oldFolder,string newFolder){
+        if(Directory.Exists(newFolder)||!Directory.Exists(oldFolder))return false;
+        Directory.CreateDirectory(newFolder);
+        string session=Path.Combine(oldFolder,"session.copper"),device=Path.Combine(oldFolder,"device.xml");
+        if(File.Exists(session))File.Copy(session,Path.Combine(newFolder,"session.crankup"));
+        if(File.Exists(device))File.Copy(device,Path.Combine(newFolder,"device.xml"));
+        return true;
+    }
+}
 public class Rig {
     public string Name;public double Master=-6;public List<Pedal> Pedals=new List<Pedal>();
     public static readonly string[] Names=FactoryPresets.All.Select(t=>t.Name).ToArray();
     public static readonly string[] Hints=FactoryPresets.All.Select(t=>t.Hint).ToArray();
     public static Rig Factory(int index){return FactoryPresets.All[index].Create();}
     public void Write(string filename) {
-        var root=new XElement("copperline",new XAttribute("version",1),new XAttribute("name",Name),new XAttribute("master",Master));
+        var root=new XElement("crankup",new XAttribute("version",1),new XAttribute("name",Name),new XAttribute("master",Master));
         foreach(var p in Pedals) {
             var e=new XElement("pedal",new XAttribute("kind",p.Kind),new XAttribute("on",p.Enabled));
             foreach(var v in p.Values) e.Add(new XElement("value",v));
@@ -119,7 +132,7 @@ public class Rig {
     public static Rig Read(string filename) {
         using(var reader=XmlReader.Create(filename,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=10000000})) {
             var root=XDocument.Load(reader).Root;
-            if(root==null||root.Name!="copperline"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Unknown preset format.");
+            if(root==null||(root.Name!="crankup"&&root.Name!="copperline")||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Unknown preset format.");
             var result=new Rig{Name=((string)root.Attribute("name")??"My Preset").Trim(),Master=(double?)root.Attribute("master")??-6};
             if(result.Name.Length>100)result.Name=result.Name.Substring(0,100);
             if(double.IsNaN(result.Master)||double.IsInfinity(result.Master)||result.Master< -60||result.Master>6)throw new InvalidDataException("Invalid output level.");
@@ -142,7 +155,7 @@ public class Rig {
     }
 }
 public static class Native {
-    const string Lib="CopperDSP.dll";
+    const string Lib="CrankUpDSP.dll";
     [StructLayout(LayoutKind.Sequential)]public struct Spec{public int Id,Kind,On;public float A,B,C,D;}
     [StructLayout(LayoutKind.Sequential)]public struct Info{public int Frames,Inputs,Outputs,InputLatency,OutputLatency;public double Rate;}
     [StructLayout(LayoutKind.Sequential)]public struct Metrics{public float Input,Output,Load;public int Overruns,Resyncs,Reset,OutputDrops;}

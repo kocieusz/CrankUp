@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// Copperline's own look: warm paper, ink, and one signal-orange accent.
+// CrankUp's own look: warm paper, ink, and one sea-green accent.
 // Typography mixes the system face for names with monospaced labels and readouts.
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -158,12 +158,12 @@ struct Swatch: View {
     }
 }
 
-/// The Copperline mark: one line that draws a C and runs out to a signal dot.
+/// The CrankUp mark: one line that draws a C and runs out to a signal dot.
 struct LogoMark: View {
     var ink = Palette.ink
     var body: some View {
         Canvas { ctx, size in
-            // Drawn in the 200 x 176 box of brand/copperline-mark.svg (origin 30, 40).
+            // Drawn in the 200 x 176 box of brand/crankup-mark.svg (origin 30, 40).
             let s = min(size.width / 200, size.height / 176)
             ctx.translateBy(x: (size.width - 200 * s) / 2 - 30 * s, y: (size.height - 176 * s) / 2 - 40 * s)
             ctx.scaleBy(x: s, y: s)

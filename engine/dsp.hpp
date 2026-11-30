@@ -10,7 +10,7 @@
 #include <xmmintrin.h>
 #endif
 
-namespace copper {
+namespace crankup {
 constexpr int maxPedals = 24, chunk = 32;
 enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room,
             Fuzz, AutoWah, Phaser, Flanger, Vibe, Plate, Distortion, KindCount };
@@ -332,4 +332,4 @@ struct Engine {
         }
     }
 };
-} // namespace copper
+} // namespace crankup

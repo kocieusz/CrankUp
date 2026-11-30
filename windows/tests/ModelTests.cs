@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Copperline;
+using CrankUp;
 class ModelTests {
     static void Check(bool passed,string why){if(!passed)throw new Exception(why);}
     static void ExportTones(string path){
@@ -20,7 +20,7 @@ class ModelTests {
     }
     static int Main(string[] args) {
         if(args.Length==2 && args[0]=="--export-tones"){ExportTones(args[1]);return 0;}
-        string temp=Path.Combine(Path.GetTempPath(),"copper-tests-"+Guid.NewGuid().ToString("N"));
+        string temp=Path.Combine(Path.GetTempPath(),"crankup-tests-"+Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
         try{
             var published=FactoryPresets.BankEntries().SelectMany(x=>x).OrderBy(x=>x).ToArray();
@@ -34,7 +34,7 @@ class ModelTests {
                     Check(b.Pedals[0].Enabled&&b.Pedals[0].Values[0]!=12345,"shared editable factory state");
                 }
             }
-            string path=Path.Combine(temp,"preset.copper"),wav=Path.Combine(temp,"ir.wav");
+            string path=Path.Combine(temp,"preset.crankup"),wav=Path.Combine(temp,"ir.wav");
             using(var w=new BinaryWriter(File.Create(wav))){
                 Action<string> tag=s=>w.Write(Encoding.ASCII.GetBytes(s));
                 tag("RIFF");w.Write(48);tag("WAVE");tag("fmt ");w.Write(16);w.Write((short)1);w.Write((short)2);
@@ -51,11 +51,23 @@ class ModelTests {
                 Check(a.Kind==b.Kind&&a.Enabled==b.Enabled&&a.Values.SequenceEqual(b.Values),"effect data");
                 if(a.IR!=null)Check(a.IR.Rate==b.IR.Rate&&a.IR.Data.SequenceEqual(b.IR.Data),"embedded impulse");}
             bool rejected=false;
-            File.WriteAllText(path,"<copperline version='1' name='x'><pedal kind='123' /></copperline>");
+            File.WriteAllText(path,"<crankup version='1' name='x'><pedal kind='123' /></crankup>");
             try{Rig.Read(path);}catch(InvalidDataException){rejected=true;}Check(rejected,"invalid preset accepted");
+            // Presets saved before the rename still open.
+            rig.Write(path);File.WriteAllText(path,File.ReadAllText(path).Replace("<crankup ","<copperline ").Replace("</crankup>","</copperline>"));
+            var legacy=Rig.Read(path);Check(legacy.Name==rig.Name&&legacy.Pedals.Count==rig.Pedals.Count,"Copperline preset");
+            // The first start copies the Copperline session once and never overwrites CrankUp settings.
+            string oldDir=Path.Combine(temp+"-old"),newDir=Path.Combine(temp+"-new");
+            try{
+                Directory.CreateDirectory(oldDir);rig.Write(Path.Combine(oldDir,"session.copper"));File.WriteAllText(Path.Combine(oldDir,"device.xml"),"<device theme='dark' />");
+                Check(Legacy.Migrate(oldDir,newDir)&&Rig.Read(Path.Combine(newDir,"session.crankup")).Name==rig.Name&&File.Exists(Path.Combine(newDir,"device.xml")),"settings migration");
+                File.WriteAllText(Path.Combine(newDir,"device.xml"),"<device theme='light' />");
+                Check(!Legacy.Migrate(oldDir,newDir)&&File.ReadAllText(Path.Combine(newDir,"device.xml")).Contains("light"),"migration overwrote newer settings");
+                Check(!Legacy.Migrate(Path.Combine(temp,"missing"),Path.Combine(temp+"-none")),"migration without old settings");
+            }finally{foreach(string d in new[]{oldDir,newDir})if(Directory.Exists(d))Directory.Delete(d,true);}
             File.WriteAllBytes(wav,new byte[]{1,2,3,4,5,6});rejected=false;
             try{Impulse.Wav(wav);}catch(InvalidDataException){rejected=true;}Check(rejected,"invalid WAV accepted");
-            Console.WriteLine("Preset round-trip (incl. embedded IR, duplicate and bypass), atomic overwrite, WAV PCM24 import and invalid file checks passed.");return 0;
+            Console.WriteLine("Preset round-trip (incl. embedded IR, duplicate and bypass), atomic overwrite, Copperline presets and settings migration, WAV PCM24 import and invalid file checks passed.");return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
         finally{foreach(string f in Directory.GetFiles(temp))File.Delete(f);Directory.Delete(temp);}
     }
