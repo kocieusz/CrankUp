@@ -6,14 +6,14 @@
 
 1. Run the installer. It does not need administrator rights. If SmartScreen warns about an unknown publisher, click **More info → Run anyway**.
 2. Install the [Focusrite USB ASIO](https://downloads.focusrite.com/focusrite) driver. Plug the guitar into the Solo's 1/4" jack and switch on **INST**. Turn off **Direct Monitor** so you hear the guitar through the effects.
-3. In **Audio Settings**, choose **Focusrite USB ASIO** and the guitar input. On a 3rd-gen Solo the guitar is on **input 2**; on a 4th-gen Solo it is on **input 1**. For headphones on the Solo, click **Fast ASIO Monitoring**, which selects ASIO outputs 1/2 and a 32-sample buffer. If you hear crackles, choose 64 or 128.
+3. In **Settings**, choose **Focusrite USB ASIO** and the guitar input. On a 3rd-gen Solo the guitar is on **input 2**; on a 4th-gen Solo it is on **input 1**. For headphones on the Solo, click **Fast ASIO Monitoring**, which selects ASIO outputs 1/2 and a 32-sample buffer. If you hear crackles, choose 64 or 128.
 4. Click **Apply**, then **Start Monitoring**. Start with the headphone volume low.
 
 ### macOS
 
 1. Open the DMG and drag **CrankUp** into Applications.
 2. The app is not notarised by Apple, so macOS blocks the first launch. Open **System Settings → Privacy & Security** and click **Open Anyway**.
-3. In **Audio Settings**, choose your interface for both input and output, then the guitar channel and a 32-sample buffer. On a 3rd-gen Scarlett Solo, the guitar channel is **IN 2**.
+3. In **Settings**, choose your interface for both input and output, then the guitar channel and a 32-sample buffer. On a 3rd-gen Scarlett Solo, the guitar channel is **IN 2**.
 4. Click **Start Monitoring** (or press Space) and allow access to audio input.
 
 Input and output on the same interface give the shortest path: one CoreAudio callback takes in the guitar and returns the processed signal. If you pick different devices, for example the interface for input and AirPods for output, CrankUp joins them into a private aggregate device with clock drift correction. Monitoring works, but the output adds latency.
@@ -31,13 +31,14 @@ The signal flows from **IN** to **OUT** through the modules on the signal path.
 - **Drag** a knob up or down to change it.
 - Hold **Shift** for fine control, or use the arrow keys.
 - **Double-click** a knob to restore its default.
-- The **On / Bypassed** switch in the editor does the same as the tile button.
+- The **On / Bypassed** switch under the effect name does the same as the tile button.
+- The **ⓘ** button next to the effect name shows what the effect does and how its controls work.
 - **Bypass** in the bottom bar compares the whole chain with your dry guitar at the same master level.
 
 **Presets and appearance.**
 - **Presets**, **Open** and **Save** sit next to the preset name.
 - A sea-green dot after the name means unsaved changes.
-- The three icons in the top bar choose the appearance: follow the system, light or dark. On macOS the same choice is under **View → Appearance**.
+- **Settings** (⌘, on macOS) holds the appearance: **System**, **Light** or **Dark**. It changes at once. On macOS the same choice is also under **View → Appearance**.
 
 ## Presets and impulses
 
@@ -65,7 +66,7 @@ On macOS, CrankUp's audio goes to the selected output like any other app. Discor
 
 ## Troubleshooting
 
-- **The input meter doesn't move:** choose the guitar channel by hand in **Audio Settings**.
+- **The input meter doesn't move:** choose the guitar channel by hand in **Settings**.
 - **The input moves but the headphones are silent:** check the output meter, the master fader and the interface volume.
 - **You hear the dry and processed guitar together:** turn off Direct Monitor on the interface.
 - **Crackles:** raise the buffer to 64 or 128 samples.

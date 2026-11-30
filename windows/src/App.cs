@@ -23,8 +23,8 @@ using Path=System.IO.Path;
 [assembly: AssemblyTitle("CrankUp")]
 [assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
 [assembly: AssemblyProduct("CrankUp Guitar Effects")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 namespace CrankUp {
 class App {
@@ -78,7 +78,7 @@ class App {
         {"Ink2",new uint[]{0xFF5F5B53,0xFFABA79E}},{"Ink3",new uint[]{0xFF9C968A,0xFF78756D}},{"Accent",new uint[]{0xFF0C7F79,0xFF3DBDB3}},
         {"AccentSoft",new uint[]{0xFFD4ECE9,0xFF16302E}},{"Clip",new uint[]{0xFFD3301F,0xFFF0553F}},{"OnInk",new uint[]{0xFFFBF8F3,0xFF171716}},
         {"OnAccent",new uint[]{0xFFFFFFFF,0xFF0D1F1D}},{"Disc",new uint[]{0xFFF8F6F1,0xFF2C2C29}},{"DiscEdge",new uint[]{0xFFCFC8BB,0xFF4A4943}},
-        {"Thumb",new uint[]{0xFFDDD7CC,0xFF3E3D38}},{"Hover",new uint[]{0x14000000,0x14FFFFFF}}};
+        {"Thumb",new uint[]{0xFFDDD7CC,0xFF3E3D38}},{"Knob",new uint[]{0xFFFFFFFF,0xFFF2EFE9}},{"Hover",new uint[]{0x14000000,0x14FFFFFF}}};
     static bool darkTheme;
     string theme="system";
     static bool SystemDark(){
@@ -95,12 +95,15 @@ class App {
             var b=new SolidColorBrush(System.Windows.Media.Color.FromArgb((byte)(c>>24),(byte)(c>>16),(byte)(c>>8),(byte)c));b.Freeze();
             Application.Current.Resources[entry.Key]=b;
         }
-        foreach(Window w in Application.Current.Windows)PaintChrome(w);
+        foreach(Window w in Application.Current.Windows){PaintChrome(w);MarkTheme(w);}
+        foreach(var cell in Get<UniformGrid>("Dials").Children.OfType<StackPanel>())foreach(var knob in cell.Children.OfType<DialControl>())knob.InvalidateVisual();
+    }
+    // Highlights the current appearance on the System / Light / Dark buttons of a window that has them (Settings).
+    void MarkTheme(Window w){
         foreach(var mode in new[]{"System","Light","Dark"}){
-            var b=Get<Button>("Theme"+mode);
+            var b=w.FindName("Theme"+mode) as Button;if(b==null)continue;
             if(string.Equals(theme,mode,StringComparison.OrdinalIgnoreCase))b.SetResourceReference(Control.BackgroundProperty,"Well");else b.ClearValue(Control.BackgroundProperty);
         }
-        foreach(var cell in Get<UniformGrid>("Dials").Children.OfType<StackPanel>())foreach(var knob in cell.Children.OfType<DialControl>())knob.InvalidateVisual();
     }
     static TextBlock Label(string s,double size,Brush brush){return new TextBlock{Text=s,FontSize=size,Foreground=brush,VerticalAlignment=VerticalAlignment.Center};}
     static TextBlock Label(string s,double size,string key){var t=new TextBlock{Text=s,FontSize=size,VerticalAlignment=VerticalAlignment.Center};t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;}
@@ -150,7 +153,12 @@ class App {
             if(e.Key==Key.Delete&&Selected!=null){Remove();e.Handled=true;}};
         Click("Add",AddMenu);Click("Copy",Duplicate);Click("Remove",Remove);Click("Up",()=>Move(-1));Click("Down",()=>Move(1));
         if(testing)theme="light";
-        Click("ThemeSystem",()=>{theme="system";ApplyTheme();});Click("ThemeLight",()=>{theme="light";ApplyTheme();});Click("ThemeDark",()=>{theme="dark";ApplyTheme();});
+        // The description opens from the info button. While it shows, the button ignores clicks so the
+        // click that closes the popup does not reopen it.
+        var about=Get<Button>("About");var aboutPopup=Get<Popup>("AboutPopup");
+        about.Click+=delegate{aboutPopup.IsOpen=true;};
+        aboutPopup.Opened+=delegate{about.IsHitTestVisible=false;about.Tag="open";};
+        aboutPopup.Closed+=delegate{about.IsHitTestVisible=true;about.Tag=null;};
         UserPreferenceChangedEventHandler follow=(s,e)=>{if(theme=="system")win.Dispatcher.BeginInvoke(new Action(ApplyTheme));};
         SystemEvents.UserPreferenceChanged+=follow;win.Closed+=delegate{SystemEvents.UserPreferenceChanged-=follow;};
         ApplyTheme();
@@ -242,10 +250,11 @@ class App {
         var toggle=Get<Button>("OnOff");toggle.Visibility=p==null?Visibility.Collapsed:Visibility.Visible;
         if(p==null)return;var def=EffectType.All[p.Kind];
         Get<TextBlock>("EffectTitle").Text=def.Name;Get<TextBlock>("EffectGroup").Text=def.Group.ToUpperInvariant();
-        Get<TextBlock>("Description").Text=def.About;
+        Get<TextBlock>("Description").Text=def.About;Get<Popup>("AboutPopup").IsOpen=false;
         Get<Border>("EffectSwatch").Background=Color(def.Color);Get<System.Windows.Shapes.Path>("EffectGlyph").Data=Geometry.Parse(def.Shape);
         toggle.Content=p.Enabled?"On":"Bypassed";
-        toggle.SetResourceReference(Control.BackgroundProperty,p.Enabled?"Accent":"Well");toggle.SetResourceReference(Control.BorderBrushProperty,p.Enabled?"OnAccent":"Ink2");
+        toggle.SetResourceReference(Control.BackgroundProperty,p.Enabled?"Accent":"Well");toggle.SetResourceReference(Control.BorderBrushProperty,p.Enabled?"Accent":"Line");
+        toggle.SetResourceReference(Control.ForegroundProperty,p.Enabled?"Ink":"Ink2");
         toggle.HorizontalContentAlignment=p.Enabled?HorizontalAlignment.Right:HorizontalAlignment.Left;
         knobs.Columns=def.Dials.Length;
         var fine=new StackPanel();
@@ -440,6 +449,9 @@ class App {
         bool resume=playing;if(playing)Stop();
         var drivers=Drivers();int index=drivers.FindIndex(d=>string.Equals(d.Value,clsid,StringComparison.OrdinalIgnoreCase));
         var dialog=Dialog("AudioSettings");
+        foreach(var mode in new[]{"System","Light","Dark"}){string m=mode.ToLowerInvariant();
+            ((Button)dialog.FindName("Theme"+mode)).Click+=delegate{theme=m;ApplyTheme();};}
+        MarkTheme(dialog);
         var dev=(ComboBox)dialog.FindName("Driver");var ins=(ComboBox)dialog.FindName("Input");var output=(ComboBox)dialog.FindName("Output");
         var shareOut=(ComboBox)dialog.FindName("ShareOutput");var parallel=(CheckBox)dialog.FindName("Parallel");
         var buffer=(ComboBox)dialog.FindName("Buffer");
@@ -538,7 +550,7 @@ class App {
             throw new Exception("Panel alignment");
         var first=Get<Button>("Up");var next=Get<Button>("Down");
         if(Math.Abs(next.TranslatePoint(new Point(0,0),first).X-first.ActualWidth-6)>1)throw new Exception("Action spacing");
-        foreach(string name in new[]{"Play","Share","Save","Add","Down","Copy","Remove","Bypass","Volume"}){
+        foreach(string name in new[]{"Play","Share","Device","Save","Add","Down","Copy","Remove","Bypass","Volume","About","OnOff"}){
             var item=Get<FrameworkElement>(name);var pt=item.TranslatePoint(new Point(0,0),root);
             if(item.ActualWidth<12||pt.X<0||pt.Y<0||pt.X+item.ActualWidth>root.ActualWidth+1||pt.Y+item.ActualHeight>root.ActualHeight+1)
                 throw new Exception("Control outside layout: "+name);
@@ -599,7 +611,11 @@ class App {
                parallel.IsChecked!=true||inputs.SelectedIndex!=savedInput||shareOptions.Visibility!=Visibility.Visible)
                 throw new Exception("Fast monitoring shortcut");
             outputs.SelectedIndex=1;if(inputs.Items.Count>=3)inputs.SelectedIndex=2;
-            Picture(dialog,screenshot+".audio.png");
+            Press((Button)dialog.FindName("ThemeDark"));
+            if(theme!="dark"||!darkTheme||!ReferenceEquals(((Button)dialog.FindName("ThemeDark")).Background,Application.Current.Resources["Well"]))throw new Exception("Dark appearance button");
+            dialog.UpdateLayout();Picture(dialog,screenshot+".settings-dark.png");
+            Press((Button)dialog.FindName("ThemeLight"));if(theme!="light"||darkTheme)throw new Exception("Light appearance button");
+            dialog.UpdateLayout();Picture(dialog,screenshot+".settings.png");
             if(((Button)dialog.FindName("Apply")).IsEnabled)Press((Button)dialog.FindName("Apply"));else dialog.DialogResult=false;
         });
         SetRig(Rig.Factory(4));Add(3);Add(4);Duplicate();Move(-1);TogglePedal();Remove();
@@ -621,7 +637,12 @@ class App {
         theme="dark";ApplyTheme();win.UpdateLayout();
         if(((SolidColorBrush)Application.Current.Resources["Paper"]).Color!=System.Windows.Media.Color.FromRgb(0x17,0x17,0x16))throw new Exception("Dark palette");
         VerifyLayout();Picture(win,screenshot+".dark.png");
-        Press(Get<Button>("ThemeLight"));if(theme!="light"||darkTheme)throw new Exception("Light appearance button");
+        theme="light";ApplyTheme();
+        // The info button shows the description of the selected effect and closes on the next selection.
+        var aboutPopup=Get<Popup>("AboutPopup");Press(Get<Button>("About"));
+        if(!aboutPopup.IsOpen||Get<TextBlock>("Description").Text!=EffectType.All[Selected.Kind].About)throw new Exception("Effect description");
+        chain.SelectedIndex=0;win.UpdateLayout();if(aboutPopup.IsOpen)throw new Exception("Description stays open on another effect");
+        chain.SelectedIndex=1;
         // Documentation images: Thrash Rhythm with Distortion selected, full size at 2x, both appearances.
         SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Thrash Rhythm")));chain.SelectedIndex=1;
         win.Width=1236;win.Height=839;Settle();TitleFits();Picture(win,screenshot+".showcase.png",2);

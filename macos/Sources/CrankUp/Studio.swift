@@ -18,6 +18,7 @@ enum Appearance: String, CaseIterable {
     var dirty = false
     var bypass = false
     var notice: String?
+    var showSettings = false
     let audio = Audio()
     var appearance = Studio.savedAppearance() {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance"); Studio.apply(appearance) }

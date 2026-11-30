@@ -37,7 +37,7 @@
   - A round power button on every effect.
   - Flat knobs.
   - 52 tones with playing tips, including a Thrash bank for fast downpicked riffs.
-- **Light and dark.** Follow the system, or pick an appearance yourself.
+- **Light and dark.** Follow the system, or pick an appearance in Settings.
 
 ## Download
 
@@ -45,7 +45,7 @@
 | --- | --- |
 | [`CrankUp-…-Windows-Setup.exe`](https://github.com/masluny/CrankUp/releases/latest)<br>Per-user install, no administrator rights.<br>Needs your interface's ASIO x64 driver. | [`CrankUp-…-macOS.dmg`](https://github.com/masluny/CrankUp/releases/latest)<br>Drag CrankUp into Applications.<br>Not notarised: on first launch, use **System Settings → Privacy & Security → Open Anyway**. |
 
-Plug in, choose your interface in **Audio Settings**, and press **Start Monitoring**.
+Plug in, choose your interface in **Settings**, and press **Start Monitoring**.
 
 > [!NOTE]
 > CrankUp was called **Copperline** up to version 2.2. On Windows the installer replaces Copperline. On both systems, the first launch brings over your last chain, audio devices and appearance.
@@ -66,9 +66,9 @@ The [user guide](docs/GUIDE.md) covers:
 | --- | --- |
 | <img src="docs/windows-light.png" alt="CrankUp on Windows, light"> | <img src="docs/windows-dark.png" alt="CrankUp on Windows, dark"> |
 
-| Presets | Add an effect | Audio settings |
+| Presets | Add an effect | Settings |
 | :---: | :---: | :---: |
-| <img src="docs/presets.png" alt="Preset browser" width="420"> | <img src="docs/add-effect.png" alt="Effect menu" width="190"> | <img src="docs/audio-settings.png" alt="Audio settings on macOS" width="300"> |
+| <img src="docs/presets.png" alt="Preset browser" width="420"> | <img src="docs/add-effect.png" alt="Effect menu" width="190"> | <img src="docs/settings.png" alt="Settings on macOS: appearance and audio devices" width="300"> |
 
 ## Effects
 
@@ -144,7 +144,7 @@ Presets are `.crankup` XML files and open on both systems. Presets saved as `.co
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.3.0                        # universal app and DMG in dist/
+macos/bundle.sh 2.4.0                        # universal app and DMG in dist/
 swift run --package-path macos CrankUp    # run during development
 ```
 

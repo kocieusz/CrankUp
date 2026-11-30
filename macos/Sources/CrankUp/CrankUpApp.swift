@@ -36,6 +36,9 @@ struct CrankUpApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1220, height: 800)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { studio.showSettings = true }.keyboardShortcut(",")
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Open Preset…") { studio.openPreset() }.keyboardShortcut("o")
                 Button("Save Preset…") { studio.savePreset() }.keyboardShortcut("s")
@@ -83,7 +86,10 @@ struct CrankUpApp: App {
             AudioDevice(id: 3, name: "MacBook Pro Speakers", uid: "demo.speakers", inputs: 0, outputs: 2, rate: 48000),
         ]
         main.audio.choice = AudioChoice(inputUID: "demo.solo", inputChannel: 1, outputUID: "demo.solo", outputPair: 0, frames: 32)
-        ok = render(AudioSettings().environment(main), size: CGSize(width: 560, height: 640), to: folder.appendingPathComponent("macos-audio.png")) && ok
+        ok = render(SettingsSheet().environment(main), size: CGSize(width: 560, height: 660), to: folder.appendingPathComponent("macos-settings.png")) && ok
+        dark.performAsCurrentDrawingAppearance {
+            ok = render(SettingsSheet().environment(main).environment(\.colorScheme, .dark), size: CGSize(width: 560, height: 660), to: folder.appendingPathComponent("macos-settings-dark.png")) && ok
+        }
         let chips = folder.appendingPathComponent("effects")
         try? FileManager.default.createDirectory(at: chips, withIntermediateDirectories: true)
         for e in Catalog.shared.effects {

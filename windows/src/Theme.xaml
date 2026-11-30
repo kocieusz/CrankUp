@@ -6,7 +6,7 @@
  <SolidColorBrush x:Key="Ink2" Color="#5F5B53"/><SolidColorBrush x:Key="Ink3" Color="#9C968A"/><SolidColorBrush x:Key="Accent" Color="#0C7F79"/>
  <SolidColorBrush x:Key="AccentSoft" Color="#D4ECE9"/><SolidColorBrush x:Key="Clip" Color="#D3301F"/><SolidColorBrush x:Key="OnInk" Color="#FBF8F3"/>
  <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/><SolidColorBrush x:Key="Disc" Color="#F8F6F1"/><SolidColorBrush x:Key="DiscEdge" Color="#CFC8BB"/>
- <SolidColorBrush x:Key="Thumb" Color="#DDD7CC"/><SolidColorBrush x:Key="Hover" Color="#14000000"/>
+ <SolidColorBrush x:Key="Thumb" Color="#DDD7CC"/><SolidColorBrush x:Key="Knob" Color="#FFFFFF"/><SolidColorBrush x:Key="Hover" Color="#14000000"/>
  <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
 
  <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
@@ -52,9 +52,11 @@
  <Style x:Key="Switch" TargetType="Button">
   <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <!-- Background is the track (accent when on), BorderBrush its edge; the knob stays light in both appearances. -->
    <StackPanel Orientation="Horizontal" Background="Transparent">
-    <Border x:Name="Track" Width="40" Height="22" CornerRadius="6" Background="{TemplateBinding Background}">
-     <Border Width="16" Height="16" Margin="3" CornerRadius="4" Background="{TemplateBinding BorderBrush}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/></Border>
+    <Border x:Name="Track" Width="44" Height="24" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+     <Ellipse Width="18" Height="18" Margin="2,0" Fill="{DynamicResource Knob}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center">
+      <Ellipse.Effect><DropShadowEffect BlurRadius="3" ShadowDepth="1" Direction="270" Opacity=".28"/></Ellipse.Effect></Ellipse></Border>
     <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
    </StackPanel>
    <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Ink}"/><Setter TargetName="Track" Property="BorderThickness" Value="1.5"/></Trigger></ControlTemplate.Triggers>
@@ -190,6 +192,21 @@
     <Trigger Property="Tag" Value="on"><Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Accent}"/><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}"/><Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource OnAccent}"/></Trigger>
     <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Ink}"/></Trigger>
     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Ring" Property="Opacity" Value=".75"/></Trigger>
+   </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+ </Style>
+
+ <!-- A small "i" that opens the effect description; Tag is "open" while it shows. -->
+ <Style x:Key="Info" TargetType="Button">
+  <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Grid Background="Transparent">
+    <Ellipse x:Name="Ring" Fill="Transparent" Stroke="{DynamicResource Ink3}" StrokeThickness="1.5"/>
+    <Path x:Name="Glyph" Data="M12,7.6 L12,7.7 M12,10.8 L12,16.2" Stroke="{DynamicResource Ink2}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+   </Grid>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Well}"/><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Ink2}"/><Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Ink}"/></Trigger>
+    <Trigger Property="Tag" Value="open"><Setter TargetName="Ring" Property="Fill" Value="{DynamicResource Well}"/><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Ink2}"/><Setter TargetName="Glyph" Property="Stroke" Value="{DynamicResource Ink}"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}"/></Trigger>
    </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
  </Style>
 

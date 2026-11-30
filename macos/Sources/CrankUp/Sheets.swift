@@ -148,7 +148,8 @@ struct PresetBrowser: View {
     }
 }
 
-struct AudioSettings: View {
+/// Audio devices and appearance. Appearance applies at once; Apply confirms the audio choice.
+struct SettingsSheet: View {
     @Environment(Studio.self) private var studio
     @Environment(\.dismiss) private var dismiss
     @Environment(\.snapshot) private var snapshot
@@ -158,8 +159,10 @@ struct AudioSettings: View {
         let audio = studio.audio
         let inputs = audio.devices.filter { $0.inputs > 0 }, outputs = audio.devices.filter { $0.outputs > 0 }
         let input = inputs.first { $0.uid == choice.inputUID }, output = outputs.first { $0.uid == choice.outputUID }
-        SheetFrame(title: "Audio Settings", subtitle: "CoreAudio") {
+        SheetFrame(title: "Settings", subtitle: "CrankUp") {
             let body = VStack(alignment: .leading, spacing: 20) {
+                section("Appearance") { AppearancePicker() }
+                Rectangle().fill(Palette.line).frame(height: 1)
                 section("Guitar input") {
                     ForEach(inputs) { d in
                         ChoiceRow(selected: d.uid == choice.inputUID, action: {
@@ -195,7 +198,7 @@ struct AudioSettings: View {
             Button("Cancel") { dismiss() }.buttonStyle(Pill(kind: .plain)).keyboardShortcut(.cancelAction)
             Button("Apply") { apply() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(output == nil)
         }
-        .frame(width: 560, height: 640)
+        .frame(width: 560, height: 660)
         .onAppear { if !snapshot { audio.refreshDevices() }; choice = audio.choice }
     }
 

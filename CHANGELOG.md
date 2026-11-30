@@ -2,6 +2,14 @@
 
 Versions up to 2.2.0 were released as Copperline.
 
+## 2.4.0
+
+- **New app icon** with a white background in the Dock and the Windows taskbar. Every size is drawn on its own, so small icons stay sharp.
+- **Bolder logo:** the line of the C is thicker in the icon, the app and the banner.
+- **Settings** replaces Audio Settings and now also holds the appearance: System, Light or Dark. On macOS it is in the app menu as **Settings…** (⌘,).
+- **Effect descriptions** open from an **ⓘ** button next to the effect name instead of filling the editor.
+- **New on/off switch:** a rounded track with a light knob that stays visible in dark mode.
+
 ## 2.3.0
 
 - **Copperline is now CrankUp.** The new name is on the app, the installers, the window titles and the logo.

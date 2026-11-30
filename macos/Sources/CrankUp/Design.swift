@@ -38,6 +38,7 @@ enum Palette {
     static let discEdge = dynamic(0xCFC8BB, 0x4A4943)
     static let shadow = dynamic(0x1C1B19, 0x000000)
     static let glyph = Color(hex: 0x1C1B19)                  // effect glyphs sit on pastel squares in both modes
+    static let knob = dynamic(0xFFFFFF, 0xF2EFE9)            // switch knobs stay light in both modes
 }
 
 extension Font {
@@ -171,9 +172,9 @@ struct LogoMark: View {
             let center = CGPoint(x: 110, y: 128), r = 62.0, from = -40.0 * Double.pi / 180
             line.move(to: CGPoint(x: center.x + r * cos(from), y: center.y + r * sin(from)))
             line.addArc(center: center, radius: r, startAngle: .radians(from), endAngle: .radians(Double.pi / 2), clockwise: true)
-            line.addLine(to: CGPoint(x: 170, y: 190))
-            ctx.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 22, lineCap: .round, lineJoin: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: 185, y: 175, width: 30, height: 30)), with: .color(Palette.accent))
+            line.addLine(to: CGPoint(x: 166, y: 190))
+            ctx.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 28, lineCap: .round, lineJoin: .round))
+            ctx.fill(Path(ellipseIn: CGRect(x: 185, y: 173, width: 34, height: 34)), with: .color(Palette.accent))
         }
     }
 }
@@ -295,23 +296,57 @@ struct Fader: View {
     }
 }
 
-/// Square switch with a sliding ink block; orange when on.
+/// Rounded switch: a light knob that slides onto the accent track when on, in both appearances.
 struct Switch: View {
     let on: Bool
     let label: String
     let toggle: () -> Void
+    @State private var hover = false
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 10) {
                 ZStack(alignment: on ? .trailing : .leading) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(on ? Palette.accent : Palette.well).frame(width: 40, height: 22)
-                    RoundedRectangle(cornerRadius: 4, style: .continuous).fill(on ? Palette.onAccent : Palette.ink2).frame(width: 16, height: 16).padding(3)
+                    Capsule().fill(on ? Palette.accent : hover ? Palette.line : Palette.well)
+                        .overlay(Capsule().strokeBorder(on ? Palette.accent : Palette.line, lineWidth: 1))
+                        .frame(width: 44, height: 24)
+                    Circle().fill(Palette.knob).frame(width: 18, height: 18)
+                        .shadow(color: .black.opacity(0.28), radius: 1.5, y: 1)
+                        .padding(3)
                 }
-                Text(label).font(.ui(13, .semibold)).foregroundStyle(Palette.ink)
+                Text(label).font(.ui(13, .semibold)).foregroundStyle(on ? Palette.ink : Palette.ink2)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.12), value: on)
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.14), value: on)
+        .accessibilityValue(on ? "On" : "Bypassed")
+    }
+}
+
+/// A small "i" that shows a description in a popover.
+struct InfoButton: View {
+    let text: String
+    @State private var shown = false
+    @State private var hover = false
+    var body: some View {
+        Button { shown.toggle() } label: {
+            Image(systemName: "info").font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(shown || hover ? Palette.ink : Palette.ink2)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(shown ? Palette.well : hover ? Palette.well.opacity(0.6) : .clear))
+                .overlay(Circle().strokeBorder(shown || hover ? Palette.ink2 : Palette.ink3, lineWidth: 1.5))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("About this effect")
+        .accessibilityLabel("About this effect")
+        .popover(isPresented: $shown, arrowEdge: .bottom) {
+            Text(text).font(.ui(12.5)).foregroundStyle(Palette.ink).lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 280, alignment: .leading)
+                .padding(16)
+        }
     }
 }

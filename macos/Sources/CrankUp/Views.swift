@@ -3,13 +3,12 @@ import SwiftUI
 struct ContentView: View {
     @Environment(Studio.self) private var studio
     @State private var showPresets = false
-    @State private var showAudio = false
 
     var body: some View {
         VStack(spacing: 0) {
             // A slim strip for the window buttons keeps the logo on the left edge.
             Rectangle().fill(Palette.paper).frame(height: 28)
-            TopBar(showAudio: $showAudio)
+            TopBar()
             VStack(alignment: .leading, spacing: 18) {
                 PresetHeader(showPresets: $showPresets)
                 SignalPath()
@@ -24,22 +23,20 @@ struct ContentView: View {
         .ignoresSafeArea(.container, edges: .top)
         .onAppear { Studio.apply(studio.appearance) }
         .sheet(isPresented: $showPresets) { PresetBrowser().environment(studio) }
-        .sheet(isPresented: $showAudio) { AudioSettings().environment(studio) }
+        .sheet(isPresented: Bindable(studio).showSettings) { SettingsSheet().environment(studio) }
         .foregroundStyle(Palette.ink)
     }
 }
 
 struct TopBar: View {
     @Environment(Studio.self) private var studio
-    @Binding var showAudio: Bool
     var body: some View {
         HStack(spacing: 10) {
             LogoMark().frame(width: 24, height: 21)
             Text("CrankUp").font(.ui(17, .semibold)).tracking(-0.2)
             Spacer()
-            AppearancePicker()
-            Button { showAudio = true } label: { Label("Audio Settings", systemImage: "slider.horizontal.3") }
-                .buttonStyle(Pill(kind: .plain)).keyboardShortcut(",", modifiers: .command)
+            Button { studio.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
+                .buttonStyle(Pill(kind: .plain)).help("Audio devices and appearance (⌘,)")
             Button { studio.toggleMonitor() } label: {
                 HStack(spacing: 8) {
                     Circle().fill(studio.audio.running ? Palette.onAccent : Palette.accent).frame(width: 8, height: 8)
@@ -57,7 +54,7 @@ struct TopBar: View {
     }
 }
 
-/// System, light or dark appearance as three icon segments.
+/// System, light or dark appearance as three segments; it applies at once.
 struct AppearancePicker: View {
     @Environment(Studio.self) private var studio
     var body: some View {
@@ -77,11 +74,14 @@ struct AppearancePicker: View {
         @State private var hover = false
         var body: some View {
             Button(action: action) {
-                Image(systemName: mode.symbol).font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(selected ? Palette.ink : Palette.ink2)
-                    .frame(width: 30, height: 28)
-                    .background(Capsule().fill(selected ? Palette.well : hover ? Palette.well.opacity(0.5) : .clear))
-                    .contentShape(Capsule())
+                HStack(spacing: 7) {
+                    Image(systemName: mode.symbol).font(.system(size: 12, weight: .medium))
+                    Text(mode.title).font(.ui(13, .semibold))
+                }
+                .foregroundStyle(selected ? Palette.ink : Palette.ink2)
+                .padding(.horizontal, 14).frame(height: 30)
+                .background(Capsule().fill(selected ? Palette.well : hover ? Palette.well.opacity(0.5) : .clear))
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .onHover { hover = $0 }
@@ -290,7 +290,7 @@ struct Notice: View {
     }
 }
 
-/// The selected module: identity and description on the left, its controls on the right.
+/// The selected module: identity and on/off on the left, its controls on the right.
 struct ModuleEditor: View {
     @Environment(Studio.self) private var studio
     var body: some View {
@@ -304,10 +304,11 @@ struct ModuleEditor: View {
                                 Caps(pedal.type.group)
                                 Text(pedal.type.name).font(.ui(26, .semibold)).tracking(-0.4).lineLimit(1)
                             }
+                            Spacer(minLength: 8)
+                            InfoButton(text: pedal.type.about).id(pedal.kind)
                         }
-                        Text(pedal.type.about).font(.ui(12.5)).foregroundStyle(Palette.ink2).lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
                         Switch(on: pedal.enabled, label: pedal.enabled ? "On" : "Bypassed") { studio.toggle(i) }
+                            .padding(.top, 4)
                         if pedal.kind == 4 {
                             VStack(alignment: .leading, spacing: 8) {
                                 Caps("Impulse response")
