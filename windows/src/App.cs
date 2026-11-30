@@ -522,7 +522,9 @@ class App {
         var text=new FormattedText(title.Text,System.Globalization.CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,
             new Typeface(title.FontFamily,title.FontStyle,title.FontWeight,title.FontStretch),title.FontSize,Brushes.Black,
             VisualTreeHelper.GetDpi(title).PixelsPerDip);
-        if(title.ActualWidth+0.5<text.WidthIncludingTrailingWhitespace)throw new Exception("Editor title trimmed: "+title.Text);
+        // A stale parent can arrange the title in a narrower slot and clip it without an ellipsis.
+        double slot=LayoutInformation.GetLayoutSlot(title).Width-title.Margin.Left-title.Margin.Right;
+        if(Math.Min(title.ActualWidth,slot)+0.5<text.WidthIncludingTrailingWhitespace)throw new Exception("Editor title trimmed: "+title.Text);
     }
     void VerifyLayout(){
         win.UpdateLayout();

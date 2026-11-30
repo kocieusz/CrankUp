@@ -76,7 +76,7 @@ The [user guide](docs/GUIDE.md) covers:
 | <img src="docs/effects/fuzz.png" width="28"> | **Fuzz** | Two cascaded diode stages with the classic scooped tone stack and a mid control |
 | <img src="docs/effects/amp-head.png" width="28"> | **Amp Head** | Two-stage amplifier with gain and tone controls |
 | <img src="docs/effects/cabinet.png" width="28"> | **Cabinet** | Built-in 4×12, or your own WAV impulse through zero-latency partitioned convolution |
-| <img src="docs/effects/three-band-eq.png" width="28"> | **Three Band EQ** | Bass, middle and treble |
+| <img src="docs/effects/three-band-eq.png" width="28"> | **Three&nbsp;Band&nbsp;EQ** | Bass, middle and treble |
 | <img src="docs/effects/stereo-chorus.png" width="28"> | **Stereo Chorus** | Two modulated delays with a phase offset between channels |
 | <img src="docs/effects/phaser.png" width="28"> | **Phaser** | Four allpass stages with zero-delay feedback that keeps resonance out of the bass |
 | <img src="docs/effects/flanger.png" width="28"> | **Flanger** | Hermite-interpolated comb with positive or negative feedback at constant loudness |
@@ -99,21 +99,16 @@ The [user guide](docs/GUIDE.md) covers:
 | Loudness | Within ±1 dB across tone, resonance, feedback and mix |
 | Plate reverb | Measured decay within 5% of the setting, left/right correlation 0.02 or less |
 | Switching | S-curve crossfade, so effects switch on and off without clicks |
-| CPU on a MacBook Air M4 | Fuzz, the heaviest, takes 12 µs of a 667 µs buffer. The whole chain of newer effects plus amp and cabinet stays under 12% |
+| CPU on a MacBook Air M4 | Fuzz, the heaviest, takes 12 µs of a 667 µs buffer. The whole chain of newer effects plus amp and cabinet stays under 12% of the buffer |
 
 `tone_probe` renders all 52 factory tones at three input levels and enforces a loudness budget, so switching presets never jumps in volume.
 
-```mermaid
-flowchart LR
-    catalog["shared/catalog.xml<br/>effects, controls, 52 tones"]
-    engine["engine/<br/>C++17 DSP, oversampling,<br/>convolution, lock-free chain swaps"]
-    win["windows/<br/>ASIO + WASAPI host · WPF app"]
-    mac["macos/<br/>CoreAudio AUHAL host · SwiftUI app"]
-    catalog --> win
-    catalog --> mac
-    engine --> win
-    engine --> mac
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+    <img src="docs/architecture.svg" alt="The driver callback runs the C++ engine on the audio thread; the native app reads catalog.xml and hands the engine new chains without locks" width="860">
+  </picture>
+</p>
 
 ## Factory tones
 
