@@ -17,10 +17,6 @@ import UniformTypeIdentifiers
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Copperline", isDirectory: true)
     }
     var factoryIndex: Int? { Catalog.shared.tones.firstIndex { $0.name == rig.name } }
-    var bankLabel: String {
-        guard let i = factoryIndex else { return "Własny preset" }
-        return Catalog.shared.tones[i].pedals.isEmpty ? "Pusty łańcuch" : "Preset · " + Catalog.shared.tones[i].bank
-    }
     var current: Pedal? { selected.flatMap { rig.pedals.indices.contains($0) ? rig.pedals[$0] : nil } }
 
     init(restore: Bool = true) {
@@ -90,7 +86,7 @@ import UniformTypeIdentifiers
     func openPreset() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [Studio.presetType]
-        panel.title = "Otwórz preset Copperline"
+        panel.title = "Open a Copperline preset"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { load(try Rig.read(from: url)) } catch { notice = error.localizedDescription }
     }
@@ -107,7 +103,7 @@ import UniformTypeIdentifiers
         guard let i = selected, rig.pedals[i].kind == 4 else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.wav]
-        panel.title = "Odpowiedź impulsowa kolumny"
+        panel.title = "Cabinet impulse response"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { rig.pedals[i].ir = try Impulse.wav(url); changed() } catch { notice = error.localizedDescription }
     }
@@ -127,5 +123,5 @@ import UniformTypeIdentifiers
         default: notice = Studio.denied
         }
     }
-    static let denied = "Copperline nie ma dostępu do wejścia audio. Zezwól na to w Ustawieniach systemowych → Prywatność i ochrona → Mikrofon."
+    static let denied = "Copperline has no access to audio input. Allow it in System Settings → Privacy & Security → Microphone."
 }

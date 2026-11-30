@@ -197,15 +197,15 @@ void teardown() {
 
 int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOutput, int frames) {
     const int outs = channels(out, kAudioObjectPropertyScopeOutput);
-    if (outs < 1 || firstOutput < 0 || firstOutput >= outs) return host.fail("Wybrane wyjście audio jest niedostępne.");
+    if (outs < 1 || firstOutput < 0 || firstOutput >= outs) return host.fail("The selected audio output is unavailable.");
     if (in && (inputChannel < 0 || inputChannel >= channels(in, kAudioObjectPropertyScopeInput)))
-        return host.fail("Wybierz dostępne wejście gitary.");
+        return host.fail("Choose an available guitar input.");
     int inputOffset = 0, outputOffset = 0;
     host.device = out; host.hasInput = in != 0;
     if (in && in != out) {
         outputOffset = channels(in, kAudioObjectPropertyScopeOutput);
         host.aggregate = makeAggregate(in, out);
-        if (!host.aggregate) return host.fail("macOS nie połączył wejścia i wyjścia. Wybierz to samo urządzenie dla obu albo inne wyjście.");
+        if (!host.aggregate) return host.fail("macOS could not join the input and output. Use the same device for both or pick another output.");
         host.device = host.aggregate;
     }
     const int deviceOutputs = channels(host.device, kAudioObjectPropertyScopeOutput);
@@ -217,16 +217,16 @@ int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOu
     }
     Float64 rate = 0;
     if (!getProperty(host.device, kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, rate) || rate < 8000 || rate > 384000)
-        return host.fail("Urządzenie nie podało częstotliwości próbkowania.");
+        return host.fail("The device did not report a sample rate.");
 
     AudioComponentDescription description{kAudioUnitType_Output, kAudioUnitSubType_HALOutput, kAudioUnitManufacturer_Apple, 0, 0};
     AudioComponent component = AudioComponentFindNext(nullptr, &description);
-    if (!component || AudioComponentInstanceNew(component, &host.unit) != noErr) return host.fail("Nie udało się otworzyć jednostki CoreAudio.");
+    if (!component || AudioComponentInstanceNew(component, &host.unit) != noErr) return host.fail("Could not open the CoreAudio unit.");
     UInt32 on = 1, off = 0;
     AudioUnitSetProperty(host.unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Input, 1, host.hasInput ? &on : &off, sizeof on);
     AudioUnitSetProperty(host.unit, kAudioOutputUnitProperty_EnableIO, kAudioUnitScope_Output, 0, &on, sizeof on);
     if (AudioUnitSetProperty(host.unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &host.device, sizeof host.device) != noErr)
-        return host.fail("CoreAudio odrzucił wybrane urządzenie.");
+        return host.fail("CoreAudio rejected the selected device.");
 
     AudioStreamBasicDescription format{};
     format.mSampleRate = rate; format.mFormatID = kAudioFormatLinearPCM;
@@ -234,7 +234,7 @@ int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOu
     format.mBytesPerPacket = format.mBytesPerFrame = sizeof(float); format.mFramesPerPacket = 1; format.mBitsPerChannel = 32;
     format.mChannelsPerFrame = 2;
     if (AudioUnitSetProperty(host.unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Input, 0, &format, sizeof format) != noErr)
-        return host.fail("Wyjście nie przyjęło formatu 32-bit float.");
+        return host.fail("The output did not accept 32-bit float.");
     std::vector<SInt32> outputMap(size_t(std::max(deviceOutputs, 1)), -1);
     const int left = outputOffset + firstOutput;
     if (left < int(outputMap.size())) outputMap[size_t(left)] = 0;
@@ -243,7 +243,7 @@ int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOu
     if (host.hasInput) {
         format.mChannelsPerFrame = 1;
         if (AudioUnitSetProperty(host.unit, kAudioUnitProperty_StreamFormat, kAudioUnitScope_Output, 1, &format, sizeof format) != noErr)
-            return host.fail("Wejście nie przyjęło formatu 32-bit float.");
+            return host.fail("The input did not accept 32-bit float.");
         SInt32 inputMap[1] = {SInt32(inputOffset + inputChannel)};
         AudioUnitSetProperty(host.unit, kAudioOutputUnitProperty_ChannelMap, kAudioUnitScope_Output, 1, inputMap, sizeof inputMap);
     }
@@ -252,7 +252,7 @@ int configure(AudioDeviceID in, int inputChannel, AudioDeviceID out, int firstOu
     AURenderCallbackStruct callback{render, nullptr};
     if (AudioUnitSetProperty(host.unit, kAudioUnitProperty_SetRenderCallback, kAudioUnitScope_Input, 0, &callback, sizeof callback) != noErr ||
         AudioUnitInitialize(host.unit) != noErr)
-        return host.fail("CoreAudio nie przygotował strumienia. Sprawdź, czy urządzenie nie jest zajęte.");
+        return host.fail("CoreAudio could not prepare the stream. Check that the device is not in exclusive use.");
 
     UInt32 actual = 0;
     getProperty(host.device, kAudioDevicePropertyBufferFrameSize, kAudioObjectPropertyScopeGlobal, actual);
@@ -302,39 +302,39 @@ int copper_start(unsigned inputDevice, int inputChannel, unsigned outputDevice, 
     try {
         host.dsp.reset(float(host.rate));
         host.dsp.publish(host.graph.data(), int(host.graph.size()), host.inputDb, host.outputDb, host.bypass);
-    } catch (...) { teardown(); return host.fail("Brak pamięci na łańcuch efektów."); }
+    } catch (...) { teardown(); return host.fail("Not enough memory for the effect chain."); }
     for (auto selector : watched) { auto a = address(selector); AudioObjectAddPropertyListener(host.device, &a, changed, nullptr); }
-    if (AudioOutputUnitStart(host.unit) != noErr) { teardown(); return host.fail("Nie udało się uruchomić strumienia audio."); }
+    if (AudioOutputUnitStart(host.unit) != noErr) { teardown(); return host.fail("Could not start the audio stream."); }
     host.running = true;
     return 1;
 }
 void copper_stop(void) { teardown(); }
 int copper_graph(const CopperSpec* specs, int count, float inputDb, float outputDb, int bypass) {
-    if (count < 0 || count > copper::maxPedals || (count && !specs) || !std::isfinite(inputDb) || !std::isfinite(outputDb)) return host.fail("Nieprawidłowy łańcuch.");
+    if (count < 0 || count > copper::maxPedals || (count && !specs) || !std::isfinite(inputDb) || !std::isfinite(outputDb)) return host.fail("Invalid effect chain.");
     std::vector<Spec> chain(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i) {
         chain[size_t(i)] = Spec{specs[i].id, specs[i].kind, specs[i].enabled, specs[i].a, specs[i].b, specs[i].c, specs[i].d};
         int verdict = copper::validate(chain[size_t(i)]);
-        if (verdict) return host.fail(verdict == 1 ? "Nieznany efekt." : "Parametr efektu poza zakresem.");
+        if (verdict) return host.fail(verdict == 1 ? "Unknown effect." : "Effect parameter out of range.");
     }
     try {
         host.graph = std::move(chain);
         host.inputDb = std::clamp(inputDb, -24.f, 24.f); host.outputDb = std::clamp(outputDb, -60.f, 6.f); host.bypass = bypass != 0;
         host.dsp.publish(host.graph.data(), count, host.inputDb, host.outputDb, host.bypass);
         return 1;
-    } catch (...) { return host.fail("Nie udało się przygotować łańcucha efektów."); }
+    } catch (...) { return host.fail("Could not prepare the effect chain."); }
 }
 int copper_impulse(int id, const float* samples, int count, int rate) {
-    if (count < 0 || count > 65536 || (count > 0 && (!samples || rate < 8000 || rate > 384000))) return host.fail("Nieprawidłowy plik IR.");
+    if (count < 0 || count > 65536 || (count > 0 && (!samples || rate < 8000 || rate > 384000))) return host.fail("Invalid IR file.");
     try {
         std::vector<float> ir;
         if (count) {
             ir.assign(samples, samples + count);
-            for (float v : ir) if (!std::isfinite(v) || std::abs(v) > 8) return host.fail("Nieprawidłowe próbki IR.");
+            for (float v : ir) if (!std::isfinite(v) || std::abs(v) > 8) return host.fail("Invalid IR samples.");
         }
         host.dsp.setImpulse(id, std::move(ir), rate);
         return 1;
-    } catch (...) { return host.fail("Nie udało się wczytać impulsu."); }
+    } catch (...) { return host.fail("Could not load the impulse."); }
 }
 void copper_metrics(CopperMetrics* out) {
     if (!out) return;

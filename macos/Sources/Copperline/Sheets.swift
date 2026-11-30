@@ -68,12 +68,13 @@ struct PresetBrowser: View {
     @Environment(Studio.self) private var studio
     @Environment(\.dismiss) private var dismiss
     @Environment(\.snapshot) private var snapshot
+    var initialBank: String? = nil
     @State private var bank = 0
     @State private var tone: Int?
 
     var body: some View {
         let catalog = Catalog.shared
-        SheetFrame(title: "Presety", subtitle: "\(catalog.tones.filter { !$0.pedals.isEmpty }.count) brzmień w \(catalog.banks.count - 1) bankach") {
+        SheetFrame(title: "Presets", subtitle: "\(catalog.tones.filter { !$0.pedals.isEmpty }.count) tones in \(catalog.banks.count - 1) banks") {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     ForEach(catalog.banks.indices, id: \.self) { b in
@@ -99,14 +100,15 @@ struct PresetBrowser: View {
             }
             .padding(.horizontal, 20)
         } footer: {
-            Button("Otwórz z pliku…") { dismiss(); studio.openPreset() }.buttonStyle(Pill(kind: .quiet))
+            Button("Open File…") { dismiss(); studio.openPreset() }.buttonStyle(Pill(kind: .quiet))
             Spacer()
-            Button("Anuluj") { dismiss() }.buttonStyle(Pill(kind: .plain)).keyboardShortcut(.cancelAction)
-            Button("Wczytaj preset") { choose() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(tone == nil)
+            Button("Cancel") { dismiss() }.buttonStyle(Pill(kind: .plain)).keyboardShortcut(.cancelAction)
+            Button("Load Preset") { choose() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(tone == nil)
         }
         .frame(width: 780, height: 560)
         .onAppear {
-            if let current = studio.factoryIndex, let b = catalog.banks.firstIndex(of: catalog.tones[current].bank) { bank = b; tone = current }
+            if let name = initialBank, let b = catalog.banks.firstIndex(of: name) { bank = b; tone = catalog.tones(in: name).first }
+            else if let current = studio.factoryIndex, let b = catalog.banks.firstIndex(of: catalog.tones[current].bank) { bank = b; tone = current }
             else { tone = catalog.tones(in: catalog.banks[0]).first }
         }
     }
@@ -156,29 +158,29 @@ struct AudioSettings: View {
         let audio = studio.audio
         let inputs = audio.devices.filter { $0.inputs > 0 }, outputs = audio.devices.filter { $0.outputs > 0 }
         let input = inputs.first { $0.uid == choice.inputUID }, output = outputs.first { $0.uid == choice.outputUID }
-        SheetFrame(title: "Ustawienia audio", subtitle: "CoreAudio") {
+        SheetFrame(title: "Audio Settings", subtitle: "CoreAudio") {
             let body = VStack(alignment: .leading, spacing: 20) {
-                section("Wejście gitary") {
+                section("Guitar input") {
                     ForEach(inputs) { d in
                         ChoiceRow(selected: d.uid == choice.inputUID, action: {
                             choice.inputUID = d.uid; choice.inputChannel = Audio.guitarChannel(d) < d.inputs ? Audio.guitarChannel(d) : 0
-                        }) { device(d, d.inputs, "wejść") }
+                        }) { device(d, d.inputs, "inputs") }
                     }
                     if let input, input.inputs > 1 {
                         Chips(options: (1...min(input.inputs, 16)).map { "IN \($0)" }, selected: choice.inputChannel) { choice.inputChannel = $0 }
                             .padding(.leading, 36).padding(.top, 4)
                     }
                 }
-                section("Wyjście") {
+                section("Output") {
                     ForEach(outputs) { d in
-                        ChoiceRow(selected: d.uid == choice.outputUID, action: { choice.outputUID = d.uid; choice.outputPair = 0 }) { device(d, d.outputs, "wyjść") }
+                        ChoiceRow(selected: d.uid == choice.outputUID, action: { choice.outputUID = d.uid; choice.outputPair = 0 }) { device(d, d.outputs, "outputs") }
                     }
                     if let output, output.outputs > 2 {
                         Chips(options: stride(from: 0, to: min(output.outputs, 16) - 1, by: 2).map { "\($0 + 1)/\($0 + 2)" }, selected: choice.outputPair) { choice.outputPair = $0 }
                             .padding(.leading, 36).padding(.top, 4)
                     }
                 }
-                section("Bufor") {
+                section("Buffer") {
                     Chips(options: Audio.bufferSizes.map { "\($0)" }, selected: Audio.bufferSizes.firstIndex(of: choice.frames) ?? 1) { choice.frames = Audio.bufferSizes[$0] }
                     Text(advice(input: input, output: output)).font(.ui(12)).foregroundStyle(Palette.ink2).lineSpacing(2)
                         .fixedSize(horizontal: false, vertical: true).padding(.top, 6)
@@ -187,10 +189,10 @@ struct AudioSettings: View {
             .padding(.horizontal, 28).padding(.bottom, 16)
             if snapshot { body } else { ScrollView { body } }
         } footer: {
-            Button("Odśwież urządzenia") { audio.refreshDevices() }.buttonStyle(Pill(kind: .quiet))
+            Button("Refresh Devices") { audio.refreshDevices() }.buttonStyle(Pill(kind: .quiet))
             Spacer()
-            Button("Anuluj") { dismiss() }.buttonStyle(Pill(kind: .plain)).keyboardShortcut(.cancelAction)
-            Button("Zastosuj") { apply() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(output == nil)
+            Button("Cancel") { dismiss() }.buttonStyle(Pill(kind: .plain)).keyboardShortcut(.cancelAction)
+            Button("Apply") { apply() }.buttonStyle(Pill(kind: .ink)).keyboardShortcut(.defaultAction).disabled(output == nil)
         }
         .frame(width: 560, height: 640)
         .onAppear { audio.refreshDevices(); choice = audio.choice }
@@ -203,16 +205,16 @@ struct AudioSettings: View {
         HStack {
             Text(d.name).font(.ui(13, .medium)).lineLimit(1)
             Spacer()
-            Text(String(format: "%d %@ · %.1f kHz", count, noun, d.rate / 1000).replacingOccurrences(of: ".", with: ","))
+            Text(String(format: "%d %@ · %.1f kHz", count, noun, d.rate / 1000))
                 .font(.mono(10.5)).foregroundStyle(Palette.ink3)
         }
     }
     private func advice(input: AudioDevice?, output: AudioDevice?) -> String {
-        guard let input, let output else { return "Wybierz wejście i wyjście." }
+        guard let input, let output else { return "Choose an input and an output." }
         if input.uid == output.uid {
-            return "Wejście i wyjście w jednym interfejsie dają najkrótszą drogę. Zacznij od 32 próbek; przy trzaskach wybierz 64. Wyłącz Direct Monitor w interfejsie, aby słyszeć tylko efekty."
+            return "Input and output on one interface give the shortest path. Start at 32 samples and go to 64 if you hear crackles. Turn off Direct Monitor on the interface to hear only the processed guitar."
         }
-        return "Wejście i wyjście to różne urządzenia: macOS połączy je w jedno z kompensacją dryfu zegara. Najmniejsze opóźnienie da wejście i wyjście tego samego interfejsu."
+        return "Input and output are different devices, so macOS joins them with clock drift correction. Input and output on the same interface give the lowest latency."
     }
     private func apply() {
         let audio = studio.audio
@@ -230,7 +232,7 @@ struct EffectPicker: View {
     var body: some View {
         let catalog = Catalog.shared
         VStack(alignment: .leading, spacing: 2) {
-            Caps("Dodaj efekt").padding(.horizontal, 10).padding(.bottom, 6)
+            Caps("Add effect").padding(.horizontal, 10).padding(.bottom, 6)
             ForEach(catalog.menuOrder, id: \.self) { k in
                 let type = catalog.effects[k]
                 Button { pick(k) } label: {

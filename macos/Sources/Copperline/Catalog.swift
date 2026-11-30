@@ -17,7 +17,7 @@ struct Dial: Hashable {
     }
     func number(_ v: Double) -> String {
         let digits = step < 0.1 ? 2 : step < 1 ? 1 : 0
-        return String(format: "%.\(digits)f", v).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "-", with: "−")
+        return String(format: "%.\(digits)f", v).replacingOccurrences(of: "-", with: "−")
     }
 }
 
@@ -56,7 +56,7 @@ final class Catalog {
     private init() {
         guard let url = Catalog.locate(), let doc = try? XMLDocument(contentsOf: url), let root = doc.rootElement(),
               root.name == "catalog", root.attribute(forName: "version")?.stringValue == "1" else {
-            fatalError("Brak katalogu efektów (shared/catalog.xml).")
+            fatalError("The effect catalogue (shared/catalog.xml) is missing.")
         }
         func attr(_ e: XMLElement, _ n: String) -> String { e.attribute(forName: n)?.stringValue ?? "" }
         func num(_ e: XMLElement, _ n: String) -> Double { Double(attr(e, n)) ?? 0 }

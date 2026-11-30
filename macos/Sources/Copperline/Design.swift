@@ -141,28 +141,22 @@ struct Swatch: View {
     }
 }
 
-/// The Copperline mark: copper C with a vibrating string on a graphite tile.
+/// The Copperline mark: one line that draws a C and runs out to a signal dot.
 struct LogoMark: View {
+    var ink = Palette.ink
     var body: some View {
         Canvas { ctx, size in
-            let s = size.width / 256
+            // Drawn in the 200 x 176 box of brand/copperline-mark.svg (origin 30, 40).
+            let s = min(size.width / 200, size.height / 176)
+            ctx.translateBy(x: (size.width - 200 * s) / 2 - 30 * s, y: (size.height - 176 * s) / 2 - 40 * s)
             ctx.scaleBy(x: s, y: s)
-            let tile = Path(roundedRect: CGRect(x: 8, y: 8, width: 240, height: 240), cornerRadius: 58, style: .continuous)
-            ctx.fill(tile, with: .linearGradient(Gradient(colors: [Color(hex: 0x2A2B31), Color(hex: 0x111215)]), startPoint: .init(x: 0, y: 8), endPoint: .init(x: 0, y: 248)))
-            var arc = Path()
-            let center = CGPoint(x: 124.5, y: 128), r = 76.0, from = -45.3 * Double.pi / 180, sweep = -269.4 * Double.pi / 180
-            for k in 0...96 {
-                let a = from + sweep * Double(k) / 96
-                let p = CGPoint(x: center.x + r * cos(a), y: center.y + r * sin(a))
-                if k == 0 { arc.move(to: p) } else { arc.addLine(to: p) }
-            }
-            let copper = Gradient(stops: [.init(color: Color(hex: 0xFFDDB5), location: 0), .init(color: Color(hex: 0xF49A5C), location: 0.32),
-                                          .init(color: Color(hex: 0xC9653A), location: 0.68), .init(color: Color(hex: 0x8F3E1F), location: 1)])
-            ctx.stroke(arc, with: .linearGradient(copper, startPoint: .init(x: 30, y: 20), endPoint: .init(x: 226, y: 236)), style: StrokeStyle(lineWidth: 27, lineCap: .round))
-            let wave = Glyph.parse("M86,128 C99,128 101,94 115,94 C129,94 131,160 145,160 C158,160 160,110 173,110 C185,110 187,140 198,140 C207,140 209,128 228,128")
-            ctx.stroke(wave, with: .linearGradient(Gradient(colors: [Color(hex: 0xFFE3C2), Color(hex: 0xF6A066), Color(hex: 0xD2713F)]),
-                                                     startPoint: .init(x: 86, y: 0), endPoint: .init(x: 228, y: 0)),
-                       style: StrokeStyle(lineWidth: 15, lineCap: .round, lineJoin: .round))
+            var line = Path()
+            let center = CGPoint(x: 110, y: 128), r = 62.0, from = -40.0 * Double.pi / 180
+            line.move(to: CGPoint(x: center.x + r * cos(from), y: center.y + r * sin(from)))
+            line.addArc(center: center, radius: r, startAngle: .radians(from), endAngle: .radians(Double.pi / 2), clockwise: true)
+            line.addLine(to: CGPoint(x: 170, y: 190))
+            ctx.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 22, lineCap: .round, lineJoin: .round))
+            ctx.fill(Path(ellipseIn: CGRect(x: 185, y: 175, width: 30, height: 30)), with: .color(Palette.accent))
         }
     }
 }
@@ -199,7 +193,7 @@ struct Knob: View {
                 .onKeyPress(.leftArrow) { set(value - dial.step); return .handled }
                 .accessibilityElement().accessibilityLabel(dial.name).accessibilityValue(dial.number(value) + " " + dial.unit)
                 .accessibilityAdjustableAction { $0 == .increment ? set(value + dial.step) : set(value - dial.step) }
-                .help("Przeciągnij w górę lub w dół. Shift: precyzyjnie. Dwuklik: wartość domyślna.")
+                .help("Drag up or down. Shift: fine. Double-click: default value.")
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(dial.number(value)).font(.mono(16, .semibold)).foregroundStyle(Palette.ink)
                 Text(dial.unit).font(.mono(10.5, .medium)).foregroundStyle(Palette.ink3)
@@ -242,7 +236,7 @@ struct Meter: View {
             HStack {
                 Caps(label)
                 Spacer()
-                Text(db <= -60 ? "−∞ dB" : String(format: "%.1f dB", db).replacingOccurrences(of: ".", with: ",").replacingOccurrences(of: "-", with: "−"))
+                Text(db <= -60 ? "−∞ dB" : String(format: "%.1f dB", db).replacingOccurrences(of: "-", with: "−"))
                     .font(.mono(10.5)).foregroundStyle(Palette.ink2)
             }
             Canvas { ctx, size in

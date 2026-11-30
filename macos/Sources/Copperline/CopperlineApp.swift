@@ -37,12 +37,12 @@ struct CopperlineApp: App {
         .defaultSize(width: 1220, height: 800)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Otwórz preset…") { studio.openPreset() }.keyboardShortcut("o")
-                Button("Zapisz preset…") { studio.savePreset() }.keyboardShortcut("s")
+                Button("Open Preset…") { studio.openPreset() }.keyboardShortcut("o")
+                Button("Save Preset…") { studio.savePreset() }.keyboardShortcut("s")
             }
-            CommandMenu("Odsłuch") {
-                Button(studio.audio.running ? "Zatrzymaj odsłuch" : "Włącz odsłuch") { studio.toggleMonitor() }.keyboardShortcut("r")
-                Button(studio.bypass ? "Wyłącz bypass" : "Bypass") { studio.toggleBypass() }.keyboardShortcut("b")
+            CommandMenu("Monitoring") {
+                Button(studio.audio.running ? "Stop Monitoring" : "Start Monitoring") { studio.toggleMonitor() }.keyboardShortcut("r")
+                Button(studio.bypass ? "Turn Bypass Off" : "Bypass") { studio.toggleBypass() }.keyboardShortcut("b")
             }
         }
     }
@@ -58,12 +58,16 @@ struct CopperlineApp: App {
         let fuzz = Studio(restore: false)
         if let t = Catalog.shared.tones.firstIndex(where: { $0.name == "Lamp Smoke" }) { fuzz.load(Rig.factory(t)); fuzz.selected = 1 }
         ok = render(ContentView().environment(fuzz), size: size, to: folder.appendingPathComponent("macos-fuzz.png")) && ok
+        let thrash = Studio(restore: false)
+        if let t = Catalog.shared.tones.firstIndex(where: { $0.name == "Thrash Rhythm" }) { thrash.load(Rig.factory(t)); thrash.selected = 1 }
+        ok = render(ContentView().environment(thrash), size: size, to: folder.appendingPathComponent("macos-thrash.png")) && ok
+        ok = render(PresetBrowser(initialBank: "Thrash").environment(thrash), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets-thrash.png")) && ok
         ok = render(PresetBrowser().environment(main), size: CGSize(width: 780, height: 560), to: folder.appendingPathComponent("macos-presets.png")) && ok
         main.audio.refreshDevices()
         ok = render(AudioSettings().environment(main), size: CGSize(width: 560, height: 640), to: folder.appendingPathComponent("macos-audio.png")) && ok
         ok = render(EffectPicker { _ in }, size: CGSize(width: 300, height: 600), to: folder.appendingPathComponent("macos-picker.png")) && ok
         let empty = Studio(restore: false)
-        empty.load(Rig(name: "Pusty łańcuch", master: -6, pedals: []))
+        empty.load(Rig(name: "Empty Chain", master: -6, pedals: []))
         ok = render(ContentView().environment(empty), size: CGSize(width: 1020, height: 690), to: folder.appendingPathComponent("macos-compact-empty.png")) && ok
         print(ok ? "Snapshots written to \(folder.path)" : "Snapshot failed")
         return ok

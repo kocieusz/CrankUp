@@ -19,12 +19,12 @@ struct Impulse: Equatable {
         func u32(_ o: Int) -> UInt32 { bytes[o..<o + 4].enumerated().reduce(0) { $0 | UInt32($1.element) << (8 * UInt32($1.offset)) } }
         func u16(_ o: Int) -> UInt16 { UInt16(bytes[o]) | UInt16(bytes[o + 1]) << 8 }
         func tag(_ o: Int) -> String { String(decoding: bytes[o..<o + 4], as: UTF8.self) }
-        guard bytes.count >= 12, tag(0) == "RIFF" else { throw ModelError.invalid("Wybierz plik WAV RIFF.") }
-        guard tag(8) == "WAVE" else { throw ModelError.invalid("Brak nagłówka WAVE.") }
+        guard bytes.count >= 12, tag(0) == "RIFF" else { throw ModelError.invalid("Choose a RIFF WAV file.") }
+        guard tag(8) == "WAVE" else { throw ModelError.invalid("The WAVE header is missing.") }
         var format = 0, channels = 0, rate = 0, align = 0, bits = 0, data = -1, length = 0, pos = 12
         while pos + 8 <= bytes.count {
             let chunk = tag(pos), size = Int(u32(pos + 4)), start = pos + 8
-            guard size <= bytes.count - start else { throw ModelError.invalid("Niekompletny plik WAV.") }
+            guard size <= bytes.count - start else { throw ModelError.invalid("The WAV file is incomplete.") }
             if chunk == "fmt " && size >= 16 {
                 format = Int(u16(start)); channels = Int(u16(start + 2)); rate = Int(u32(start + 4)); align = Int(u16(start + 12)); bits = Int(u16(start + 14))
                 if format == 65534 && size >= 40 {
@@ -39,7 +39,7 @@ struct Impulse: Equatable {
         }
         let valid = (format == 1 && [8, 16, 24, 32].contains(bits)) || (format == 3 && [32, 64].contains(bits))
         guard valid, (1...2).contains(channels), (8000...384000).contains(rate), align == channels * (bits / 8), data >= 0, length >= align else {
-            throw ModelError.invalid("Wymagany WAV mono lub stereo, PCM 8–32 bit albo float 32/64 bit.")
+            throw ModelError.invalid("Use a mono or stereo WAV, PCM 8–32-bit or float 32/64-bit.")
         }
         let count = min(65536, length / align)
         var samples = [Float](repeating: 0, count: count)
@@ -60,12 +60,12 @@ struct Impulse: Equatable {
                     v = Double(x) / 8388608
                 default: v = Double(Int32(bitPattern: u32(o))) / 2147483648
                 }
-                guard v.isFinite, abs(v) <= 8 else { throw ModelError.invalid("Nieprawidłowe próbki WAV.") }
+                guard v.isFinite, abs(v) <= 8 else { throw ModelError.invalid("The WAV file contains invalid samples.") }
                 sum += v
             }
             samples[i] = Float(sum / Double(channels))
         }
-        guard samples.contains(where: { abs($0) > 1e-10 }) else { throw ModelError.invalid("Impuls zawiera wyłącznie ciszę.") }
+        guard samples.contains(where: { abs($0) > 1e-10 }) else { throw ModelError.invalid("The impulse contains only silence.") }
         return Impulse(name: url.lastPathComponent, rate: rate, data: samples)
     }
 }
@@ -129,17 +129,17 @@ struct Rig {
     static func read(from url: URL) throws -> Rig {
         guard let doc = try? XMLDocument(contentsOf: url, options: [.nodeLoadExternalEntitiesNever]), let root = doc.rootElement(),
               root.name == "copperline", root.attribute(forName: "version")?.stringValue == "1" else {
-            throw ModelError.invalid("Nieznany format presetu.")
+            throw ModelError.invalid("Unknown preset format.")
         }
-        var rig = Rig(name: String((root.attribute(forName: "name")?.stringValue ?? "Mój preset").trimmingCharacters(in: .whitespaces).prefix(100)),
+        var rig = Rig(name: String((root.attribute(forName: "name")?.stringValue ?? "My Preset").trimmingCharacters(in: .whitespaces).prefix(100)),
                       master: Double(root.attribute(forName: "master")?.stringValue ?? "-6") ?? .nan)
-        guard rig.master.isFinite, (-60...6).contains(rig.master) else { throw ModelError.invalid("Nieprawidłowy poziom wyjściowy.") }
+        guard rig.master.isFinite, (-60...6).contains(rig.master) else { throw ModelError.invalid("Invalid output level.") }
         for e in root.elements(forName: "pedal") {
             guard let k = Int(e.attribute(forName: "kind")?.stringValue ?? ""), Catalog.shared.effects.indices.contains(k), rig.pedals.count < limit else {
-                throw ModelError.invalid("Nieprawidłowy łańcuch.")
+                throw ModelError.invalid("Invalid effect chain.")
             }
             let values = try e.elements(forName: "value").map { v -> Double in
-                guard let d = Double(v.stringValue ?? ""), d.isFinite else { throw ModelError.invalid("Nieprawidłowa wartość parametru.") }
+                guard let d = Double(v.stringValue ?? ""), d.isFinite else { throw ModelError.invalid("Invalid parameter value.") }
                 return d
             }
             var p = Pedal(kind: k, values: values)
@@ -147,11 +147,11 @@ struct Rig {
             if let i = e.elements(forName: "impulse").first {
                 guard k == 4, let rate = Int(i.attribute(forName: "rate")?.stringValue ?? ""), (8000...384000).contains(rate),
                       let data = Data(base64Encoded: i.stringValue ?? ""), data.count >= 4, data.count % 4 == 0, data.count <= 65536 * 4 else {
-                    throw ModelError.invalid("Nieprawidłowy impuls w presecie.")
+                    throw ModelError.invalid("Invalid impulse in the preset.")
                 }
                 let samples = data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
-                guard samples.allSatisfy({ $0.isFinite && abs($0) <= 8 }) else { throw ModelError.invalid("Nieprawidłowe próbki impulsu.") }
-                p.ir = Impulse(name: i.attribute(forName: "name")?.stringValue ?? "Własny impuls", rate: rate, data: samples)
+                guard samples.allSatisfy({ $0.isFinite && abs($0) <= 8 }) else { throw ModelError.invalid("Invalid impulse samples.") }
+                p.ir = Impulse(name: i.attribute(forName: "name")?.stringValue ?? "Custom impulse", rate: rate, data: samples)
             }
             rig.pedals.append(p)
         }

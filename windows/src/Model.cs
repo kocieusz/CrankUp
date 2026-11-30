@@ -13,9 +13,9 @@ public static class Catalog {
     public static readonly XElement Root=Load();
     static XElement Load(){
         using(var stream=System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("Copperline.catalog.xml")){
-            if(stream==null)throw new InvalidDataException("Brak katalogu efektów.");
+            if(stream==null)throw new InvalidDataException("The effect catalogue is missing.");
             var root=XDocument.Load(stream).Root;
-            if(root==null||root.Name!="catalog"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Nieznany katalog efektów.");
+            if(root==null||root.Name!="catalog"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Unknown effect catalogue.");
             return root;
         }
     }
@@ -29,10 +29,10 @@ public class Dial {
         Name=name;Unit=unit;Min=min;Max=max;Default=initial;Step=step;Log=log;
     }
     public double Limit(double v) {
-        if(double.IsNaN(v)||double.IsInfinity(v)) throw new InvalidDataException("Nieprawidłowa wartość parametru.");
+        if(double.IsNaN(v)||double.IsInfinity(v)) throw new InvalidDataException("Invalid parameter value.");
         return Math.Max(Min,Math.Min(Max,v));
     }
-    public string Number(double v) {return v.ToString(Step<.1?"0.00":Step<1?"0.0":"0",CultureInfo.CurrentCulture);}
+    public string Number(double v) {return v.ToString(Step<.1?"0.00":Step<1?"0.0":"0",CultureInfo.InvariantCulture);}
     public string Display(double v) {return Number(v)+" "+Unit;}
 }
 public class EffectType {
@@ -53,12 +53,12 @@ public class Impulse {
     public static Impulse Wav(string path) {
         using(var file=File.OpenRead(path)) using(var r=new BinaryReader(file)) {
             Func<string> tag=()=>Encoding.ASCII.GetString(r.ReadBytes(4));
-            if(tag()!="RIFF") throw new InvalidDataException("Wybierz plik WAV RIFF.");
-            r.ReadUInt32(); if(tag()!="WAVE") throw new InvalidDataException("Brak nagłówka WAVE.");
+            if(tag()!="RIFF") throw new InvalidDataException("Choose a RIFF WAV file.");
+            r.ReadUInt32(); if(tag()!="WAVE") throw new InvalidDataException("The WAVE header is missing.");
             int format=0,channels=0,rate=0,align=0,bits=0;long data=-1,len=0;
             while(file.Position+8<=file.Length) {
                 string chunk=tag();long size=r.ReadUInt32(),start=file.Position;
-                if(size>file.Length-start) throw new InvalidDataException("Niekompletny plik WAV.");
+                if(size>file.Length-start) throw new InvalidDataException("The WAV file is incomplete.");
                 if(chunk=="fmt "&&size>=16) {
                     format=r.ReadUInt16();channels=r.ReadUInt16();rate=r.ReadInt32();r.ReadUInt32();align=r.ReadUInt16();bits=r.ReadUInt16();
                     if(format==65534&&size>=40) {file.Position=start+24;var sub=new Guid(r.ReadBytes(16));
@@ -68,7 +68,7 @@ public class Impulse {
             }
             bool valid=(format==1&&(bits==8||bits==16||bits==24||bits==32))||(format==3&&(bits==32||bits==64));
             if(!valid||channels<1||channels>2||rate<8000||rate>384000||align!=channels*(bits/8)||data<0||len<align)
-                throw new InvalidDataException("Wymagany WAV mono lub stereo, PCM 8–32 bit albo float 32/64 bit.");
+                throw new InvalidDataException("Use a mono or stereo WAV, PCM 8–32-bit or float 32/64-bit.");
             file.Position=data;var samples=new float[(int)Math.Min(65536,len/align)];
             for(int i=0;i<samples.Length;i++) {
                 double sum=0;
@@ -79,12 +79,12 @@ public class Impulse {
                     else if(bits==16) v=r.ReadInt16()/32768.0;
                     else if(bits==24) {int x=r.ReadByte()|(r.ReadByte()<<8)|(r.ReadByte()<<16);v=(x-((x&0x800000)!=0?0x1000000:0))/8388608.0;}
                     else v=r.ReadInt32()/2147483648.0;
-                    if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>8) throw new InvalidDataException("Nieprawidłowe próbki WAV.");
+                    if(double.IsNaN(v)||double.IsInfinity(v)||Math.Abs(v)>8) throw new InvalidDataException("The WAV file contains invalid samples.");
                     sum+=v;
                 }
                 samples[i]=(float)(sum/channels);
             }
-            if(!samples.Any(x=>Math.Abs(x)>1e-10))throw new InvalidDataException("Impuls zawiera wyłącznie ciszę.");
+            if(!samples.Any(x=>Math.Abs(x)>1e-10))throw new InvalidDataException("The impulse contains only silence.");
             return new Impulse{Name=Path.GetFileName(path),Rate=rate,Data=samples};
         }
     }
@@ -119,21 +119,21 @@ public class Rig {
     public static Rig Read(string filename) {
         using(var reader=XmlReader.Create(filename,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=10000000})) {
             var root=XDocument.Load(reader).Root;
-            if(root==null||root.Name!="copperline"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Nieznany format presetu.");
-            var result=new Rig{Name=((string)root.Attribute("name")??"Mój preset").Trim(),Master=(double?)root.Attribute("master")??-6};
+            if(root==null||root.Name!="copperline"||(int?)root.Attribute("version")!=1)throw new InvalidDataException("Unknown preset format.");
+            var result=new Rig{Name=((string)root.Attribute("name")??"My Preset").Trim(),Master=(double?)root.Attribute("master")??-6};
             if(result.Name.Length>100)result.Name=result.Name.Substring(0,100);
-            if(double.IsNaN(result.Master)||double.IsInfinity(result.Master)||result.Master< -60||result.Master>6)throw new InvalidDataException("Nieprawidłowy poziom wyjściowy.");
+            if(double.IsNaN(result.Master)||double.IsInfinity(result.Master)||result.Master< -60||result.Master>6)throw new InvalidDataException("Invalid output level.");
             foreach(var e in root.Elements("pedal")) {
                 int k=(int)e.Attribute("kind");
-                if(k<0||k>=EffectType.All.Length||result.Pedals.Count>=24)throw new InvalidDataException("Nieprawidłowy łańcuch.");
+                if(k<0||k>=EffectType.All.Length||result.Pedals.Count>=24)throw new InvalidDataException("Invalid effect chain.");
                 var p=new Pedal(k,e.Elements("value").Select(x=>(double)x).ToArray()){Enabled=(bool?)e.Attribute("on")??true};
                 var ir=e.Element("impulse");
                 if(ir!=null) {
                     int hz=(int)ir.Attribute("rate");byte[] bytes=Convert.FromBase64String(ir.Value);
-                    if(k!=4||hz<8000||hz>384000||bytes.Length<4||bytes.Length%4!=0||bytes.Length>65536*4)throw new InvalidDataException("Nieprawidłowy impuls w presecie.");
+                    if(k!=4||hz<8000||hz>384000||bytes.Length<4||bytes.Length%4!=0||bytes.Length>65536*4)throw new InvalidDataException("Invalid impulse in the preset.");
                     float[] samples=new float[bytes.Length/4];Buffer.BlockCopy(bytes,0,samples,0,bytes.Length);
-                    if(samples.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||Math.Abs(v)>8))throw new InvalidDataException("Nieprawidłowe próbki impulsu.");
-                    p.IR=new Impulse{Name=(string)ir.Attribute("name")??"Własny impuls",Rate=hz,Data=samples};
+                    if(samples.Any(v=>float.IsNaN(v)||float.IsInfinity(v)||Math.Abs(v)>8))throw new InvalidDataException("Invalid impulse samples.");
+                    p.IR=new Impulse{Name=(string)ir.Attribute("name")??"Custom impulse",Rate=hz,Data=samples};
                 }
                 result.Pedals.Add(p);
             }
@@ -164,6 +164,6 @@ public static class Native {
     [DllImport(Lib)]public static extern int fxIR(int id,[In]float[] samples,int count,int rate);
     [DllImport(Lib)]public static extern int fxGraph([In]Spec[] pedals,int count,float input,float output,int bypass);
     [DllImport(Lib)]static extern IntPtr fxError();
-    public static void Check(int result){if(result==0)throw new InvalidOperationException(Marshal.PtrToStringUni(fxError())??"Błąd silnika audio.");}
+    public static void Check(int result){if(result==0)throw new InvalidOperationException(Marshal.PtrToStringUni(fxError())??"Audio engine error.");}
 }
 }

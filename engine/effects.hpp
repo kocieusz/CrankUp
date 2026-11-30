@@ -170,6 +170,66 @@ public:
     }
 };
 
+// ---------------------------------------------------------------- Distortion
+// Op-amp distortion: a 12 dB/oct low cut before the gain stage (Tight) keeps
+// palm-muted low strings articulate, the op-amp saturates softly and loses
+// bandwidth like a real gain stage, then a silicon diode pair clips with a firm knee.
+// The nonlinear core runs at 8x with ADAA; a 12 dB/oct low-pass sets the tone.
+// p: 0 drive gain, 1 tight Hz, 2 tone Hz, 3 level.
+class DistortionUnit : public Unit {
+    struct Channel {
+        SVF tight, tone; float band = 0, slope = 0, dc = 0;
+        HalfBand<8> up1, down1; HalfBand<4> up2, down2; HalfBand<2> up3, down3;
+        Clipper opamp, diodes;
+    };
+    float sr, slopeK, dcK, bandK = 1, drive = 0, bias, tightHz = -1, toneHz = -1;
+    SVF::Coef tightCoef{}, toneCoef{};
+    bool primed = false;
+    Channel ch[2];
+    float core(float v, Channel& c) noexcept {
+        v = (c.band += bandK * (v - c.band));             // closed-loop bandwidth of the gain stage
+        float s = c.opamp.tick(.5f * v + .06f) - bias;
+        s = (c.slope += slopeK * (s - c.slope));
+        return c.diodes.tick(3.f * s);
+    }
+public:
+    explicit DistortionUnit(float rate) : sr(rate) {
+        slopeK = onePole(7500, 8 * sr); dcK = onePole(12, sr); bias = softClip(.06f);
+    }
+    void reset() noexcept override { ch[0] = Channel{}; ch[1] = Channel{}; primed = false; }
+    void run(float* l, float* r, int n, const float* p) noexcept override {
+        if (!primed) { drive = p[0]; primed = true; }
+        // An op-amp with 2 MHz gain-bandwidth: the more gain, the narrower the stage.
+        bandK = onePole(std::clamp(2.0e6f / p[0], 3000.f, 24000.f), 8 * sr);
+        if (p[1] != tightHz) { tightHz = p[1]; tightCoef = SVF::make(tanPi(tightHz / sr), 1.41421356f); }
+        if (p[2] != toneHz) { toneHz = p[2]; toneCoef = SVF::make(tanPi(std::min(toneHz, .45f * sr) / sr), 1.5f); }
+        float step = (p[0] - drive) / float(n), start = drive;
+        for (int j = 0; j < 2; ++j) {
+            float* x = j ? r : l; Channel& c = ch[j]; float g = start;
+            for (int i = 0; i < n; ++i) {
+                g += step;
+                float lp, bp;
+                c.tight.tick(x[i], tightCoef, lp, bp);
+                float v = (x[i] - tightCoef.k * bp - lp) * g;   // high-pass output, then gain
+                float a, b, m[4], o[8];
+                c.up1.up(v, a, b, kHalfBand1);
+                c.up2.up(a, m[0], m[1], kHalfBand2); c.up2.up(b, m[2], m[3], kHalfBand2);
+                for (int k = 0; k < 4; ++k) c.up3.up(m[k], o[2 * k], o[2 * k + 1], kHalfBand3);
+                for (float& q : o) q = core(q, c);
+                for (int k = 0; k < 4; ++k) m[k] = c.down3.down(o[2 * k], o[2 * k + 1], kHalfBand3);
+                // Stateful filters: keep the call order explicit (argument order is unspecified).
+                float early = c.down2.down(m[0], m[1], kHalfBand2);
+                float late = c.down2.down(m[2], m[3], kHalfBand2);
+                float y = c.down1.down(early, late, kHalfBand1);
+                y -= (c.dc += dcK * (y - c.dc));
+                c.tone.tick(y, toneCoef, lp, bp);
+                x[i] = lp * p[3];
+            }
+        }
+        drive = p[0];
+    }
+};
+
 // ---------------------------------------------------------------- Auto-Wah
 // Envelope-controlled resonant state variable filter. Picking harder opens
 // the filter further. Barwa morphs from resonant low-pass (classic envelope

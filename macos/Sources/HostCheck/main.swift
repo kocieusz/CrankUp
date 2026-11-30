@@ -19,9 +19,10 @@ var chain: [CopperSpec] = [
     .init(id: 3, kind: 3, enabled: 1, a: 18, b: 5600, c: -12, d: 0), .init(id: 4, kind: 4, enabled: 1, a: 65, b: 9800, c: 0, d: 0),
     .init(id: 5, kind: 12, enabled: 1, a: 0.6, b: 80, c: 35, d: 50), .init(id: 6, kind: 13, enabled: 1, a: 0.25, b: 70, c: 55, d: 50),
     .init(id: 7, kind: 14, enabled: 1, a: 3.2, b: 75, c: 50, d: 0), .init(id: 8, kind: 15, enabled: 1, a: 2.2, b: 35, c: 18, d: 22),
+    .init(id: 9, kind: 16, enabled: 1, a: 60, b: 120, c: 4500, d: -6),
 ]
 guard copper_graph(&chain, Int32(chain.count), 0, -60, 0) == 1 else { print("graph rejected: \(String(cString: copper_error()))"); exit(1) }
-var bad: CopperSpec = .init(id: 9, kind: 10, enabled: 1, a: 500, b: 0, c: 0, d: 0)
+var bad: CopperSpec = .init(id: 10, kind: 10, enabled: 1, a: 500, b: 0, c: 0, d: 0)
 guard copper_graph(&bad, 1, 0, -60, 0) == 0 else { print("out-of-range parameter accepted"); exit(1) }
 _ = copper_graph(&chain, Int32(chain.count), 0, -60, 0)
 var failed = false

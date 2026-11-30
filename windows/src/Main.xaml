@@ -7,13 +7,11 @@
   <Border Height="54" Padding="28,0" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <Image Source="{StaticResource Logo}" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality"/>
-     <TextBlock Text="Copperline" FontSize="17" FontWeight="SemiBold" Margin="12,0,0,1"/>
-     <Border Margin="10,1,0,0" CornerRadius="4" Padding="6,1" BorderThickness="1" BorderBrush="{StaticResource Ink3}" VerticalAlignment="Center">
-      <TextBlock Text="2.0" FontFamily="{StaticResource Mono}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Ink2}"/></Border>
+     <Image Source="{StaticResource Logo}" Height="21" RenderOptions.BitmapScalingMode="HighQuality"/>
+     <TextBlock Text="Copperline" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,1"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-     <ToggleButton Name="Share" Content="Dźwięk dla widzów" Margin="0,0,8,0" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Dźwięk dla widzów" Foreground="{StaticResource Ink}" Cursor="Hand" FontWeight="SemiBold" FocusVisualStyle="{x:Null}">
+     <ToggleButton Name="Share" Content="Stream Audio" Margin="0,0,8,0" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Stream audio" Foreground="{StaticResource Ink}" Cursor="Hand" FontWeight="SemiBold" FocusVisualStyle="{x:Null}">
       <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
        <Border Name="Frame" BorderThickness="1" BorderBrush="{StaticResource Line}" CornerRadius="18" Background="{StaticResource Surface}" Padding="12,0,16,0" Height="36">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -33,8 +31,8 @@
      </ToggleButton>
      <Button Name="Device" Margin="0,0,8,0"><StackPanel Orientation="Horizontal">
       <Path Data="M2,4 L14,4 M2,8 L14,8 M2,12 L14,12 M5,2.5 L5,5.5 M11,6.5 L11,9.5 M7,10.5 L7,13.5" Stroke="{StaticResource Ink}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="16" Height="16" Margin="0,0,8,0"/>
-      <TextBlock Text="Ustawienia audio"/></StackPanel></Button>
-     <Button Name="Play" Style="{StaticResource InkButton}" MinWidth="160" AutomationProperties.Name="Włącz lub zatrzymaj odsłuch" Content="Włącz odsłuch"/>
+      <TextBlock Text="Audio Settings"/></StackPanel></Button>
+     <Button Name="Play" Style="{StaticResource InkButton}" MinWidth="160" AutomationProperties.Name="Start or stop monitoring" Content="Start Monitoring"/>
     </StackPanel>
    </Grid>
   </Border>
@@ -43,10 +41,17 @@
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
    <!-- Preset -->
    <Grid x:Name="PresetPanel"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel VerticalAlignment="Bottom"><TextBlock Name="RigBank" Style="{StaticResource Caption}" Text="PRESET"/>
-     <TextBlock Name="RigName" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,1,0,0"/></StackPanel>
-    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="16,0,0,4">
-     <Button Name="Presets" Content="Presety"/><Button Name="Save" Content="Zapisz…" Margin="6,0,0,0" Style="{StaticResource Quiet}"/></StackPanel>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <TextBlock Name="RigName" FontSize="30" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,0,0,0"/>
+     <Ellipse Name="DirtyDot" Width="8" Height="8" Fill="{StaticResource Accent}" Margin="10,4,0,0" Visibility="Collapsed" ToolTip="Unsaved changes"/></StackPanel>
+    <Border Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" CornerRadius="18" Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+     <StackPanel Orientation="Horizontal">
+      <Button Name="Presets" Style="{StaticResource Segment}" Tag="17,0,0,17" AutomationProperties.Name="Presets"><StackPanel Orientation="Horizontal"><Path Data="M2,2 L6,2 6,6 2,6 Z M10,2 L14,2 14,6 10,6 Z M2,10 L6,10 6,14 2,14 Z M10,10 L14,10 14,14 10,14 Z" Stroke="{StaticResource Ink}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="14" Height="14" Margin="0,0,7,0"/><TextBlock Text="Presets"/></StackPanel></Button>
+      <Rectangle Width="1" Height="18" Fill="{StaticResource Line}"/>
+      <Button Name="Open" Style="{StaticResource Segment}" Tag="0" AutomationProperties.Name="Open preset"><StackPanel Orientation="Horizontal"><Path Data="M1.5,3.5 L6,3.5 7.5,5.5 14.5,5.5 14.5,13 1.5,13 Z" Stroke="{StaticResource Ink}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="14" Height="14" Margin="0,0,7,0"/><TextBlock Text="Open"/></StackPanel></Button>
+      <Rectangle Width="1" Height="18" Fill="{StaticResource Line}"/>
+      <Button Name="Save" Style="{StaticResource Segment}" Tag="0,17,17,0" AutomationProperties.Name="Save preset"><StackPanel Orientation="Horizontal"><Path Data="M8,1.5 L8,9.5 M4.5,6 L8,9.5 11.5,6 M2,10.5 L2,14 14,14 14,10.5" Stroke="{StaticResource Ink}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="14" Height="14" Margin="0,0,7,0"/><TextBlock Text="Save"/></StackPanel></Button>
+     </StackPanel></Border>
    </Grid>
    <!-- Signal path: IN, modules, OUT -->
    <Border Name="RackPanel" Grid.Row="1" Style="{StaticResource Card}" Margin="0,14,0,0">
@@ -57,22 +62,21 @@
        <StackPanel Orientation="Horizontal">
         <Grid Width="34" Height="34" VerticalAlignment="Center"><Ellipse Fill="{StaticResource Ink}"/><TextBlock Text="IN" FontFamily="{StaticResource Mono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Paper}" HorizontalAlignment="Center"/></Grid>
         <ListBox Name="Chain" Margin="16,0,0,0" Background="Transparent" BorderThickness="0" Padding="0" ItemContainerStyle="{StaticResource ChainItem}" VerticalAlignment="Center"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Kolejność efektów">
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" AutomationProperties.Name="Effect order">
          <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
         </ListBox>
-        <Button Name="Add" Style="{StaticResource AddTile}" VerticalAlignment="Center" AutomationProperties.Name="Dodaj efekt"/>
+        <Button Name="Add" Style="{StaticResource AddTile}" VerticalAlignment="Center" AutomationProperties.Name="Add effect"/>
         <Grid Width="34" Height="34" Margin="16,0,0,0" VerticalAlignment="Center"><Ellipse Fill="{StaticResource Ink}"/><TextBlock Text="OUT" FontFamily="{StaticResource Mono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Paper}" HorizontalAlignment="Center"/></Grid>
        </StackPanel>
       </Grid>
      </ScrollViewer>
      <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Height="40" Padding="20,0">
       <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock Name="Count" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"/>
        <StackPanel Grid.Column="1" Orientation="Horizontal">
-        <Button Name="Up" Content="←" Style="{StaticResource Tool}" FontSize="14" ToolTip="Przesuń wcześniej (Alt+←)" AutomationProperties.Name="Przesuń wcześniej"/>
-        <Button Name="Down" Content="→" Style="{StaticResource Tool}" FontSize="14" Margin="6,0,0,0" ToolTip="Przesuń później (Alt+→)" AutomationProperties.Name="Przesuń później"/>
-        <Button Name="Copy" Content="Powiel" Style="{StaticResource Tool}" Margin="6,0,0,0"/>
-        <Button Name="Remove" Content="Usuń" Style="{StaticResource Tool}" Margin="6,0,0,0" ToolTip="Usuń (Delete)"/>
+        <Button Name="Up" Content="←" Style="{StaticResource Tool}" FontSize="14" ToolTip="Move earlier (Alt+←)" AutomationProperties.Name="Move earlier"/>
+        <Button Name="Down" Content="→" Style="{StaticResource Tool}" FontSize="14" Margin="6,0,0,0" ToolTip="Move later (Alt+→)" AutomationProperties.Name="Move later"/>
+        <Button Name="Copy" Content="Duplicate" Style="{StaticResource Tool}" Margin="6,0,0,0"/>
+        <Button Name="Remove" Content="Remove" Style="{StaticResource Tool}" Margin="6,0,0,0" ToolTip="Remove (Delete)"/>
        </StackPanel>
       </Grid>
      </Border>
@@ -91,7 +95,7 @@
           <TextBlock Name="EffectTitle" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="-1,1,0,0"/></StackPanel>
         </StackPanel>
         <TextBlock Name="Description" Foreground="{StaticResource Ink2}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5" Margin="0,14,0,0"/>
-        <Button Name="OnOff" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="0,16,0,0" AutomationProperties.Name="Włącz lub omiń wybrany efekt"/>
+        <Button Name="OnOff" Style="{StaticResource Switch}" HorizontalAlignment="Left" Margin="0,16,0,0" AutomationProperties.Name="Turn the selected effect on or bypass it"/>
         <StackPanel Name="Editor" Margin="0,14,0,0"/>
        </StackPanel>
       </ScrollViewer>
@@ -99,8 +103,8 @@
       <UniformGrid Name="Dials" Grid.Column="2" Rows="1" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16,12"/>
      </Grid>
      <StackPanel Name="Empty" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
-      <TextBlock Text="Łańcuch jest pusty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-      <TextBlock Text="Dodaj pierwszy efekt przyciskiem + na ścieżce sygnału." Foreground="{StaticResource Ink2}" Margin="0,6,0,0" HorizontalAlignment="Center"/>
+      <TextBlock Text="The chain is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+      <TextBlock Text="Add the first effect with + on the signal path." Foreground="{StaticResource Ink2}" Margin="0,6,0,0" HorizontalAlignment="Center"/>
      </StackPanel>
     </Grid>
    </Border>
@@ -111,15 +115,15 @@
    <Grid VerticalAlignment="Center">
     <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="110" MaxWidth="190"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*" MinWidth="110" MaxWidth="190"/><ColumnDefinition Width="24"/>
      <ColumnDefinition Width="*" MinWidth="140" MaxWidth="210"/><ColumnDefinition Width="20"/><ColumnDefinition Width="2*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-    <StackPanel><DockPanel><TextBlock Text="WEJŚCIE" Style="{StaticResource Caption}"/><TextBlock Name="InDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="InMeter" Margin="0,7,0,0" AutomationProperties.Name="Poziom wejścia"/></StackPanel>
-    <StackPanel Grid.Column="2"><DockPanel><TextBlock Text="WYJŚCIE" Style="{StaticResource Caption}"/><TextBlock Name="OutDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="OutMeter" Margin="0,7,0,0" AutomationProperties.Name="Poziom wyjścia"/></StackPanel>
+    <StackPanel><DockPanel><TextBlock Text="INPUT" Style="{StaticResource Caption}"/><TextBlock Name="InDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="InMeter" Margin="0,7,0,0" AutomationProperties.Name="Input level"/></StackPanel>
+    <StackPanel Grid.Column="2"><DockPanel><TextBlock Text="OUTPUT" Style="{StaticResource Caption}"/><TextBlock Name="OutDb" Style="{StaticResource Readout}"/></DockPanel><ProgressBar Name="OutMeter" Margin="0,7,0,0" AutomationProperties.Name="Output level"/></StackPanel>
     <StackPanel Grid.Column="4"><DockPanel><TextBlock Text="MASTER" Style="{StaticResource Caption}"/><TextBlock Name="VolumeLabel" Style="{StaticResource Readout}"/></DockPanel>
-     <Slider Name="Volume" Margin="0,2,0,0" Minimum="-60" Maximum="6" TickFrequency=".5" IsSnapToTickEnabled="True" AutomationProperties.Name="Głośność wyjściowa"/></StackPanel>
-    <Grid Grid.Column="6" VerticalAlignment="Center"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <Ellipse Name="StateLamp" Width="8" Height="8" Fill="{StaticResource Ink3}" Margin="0,4,8,0" VerticalAlignment="Top"/>
+     <Slider Name="Volume" Margin="0,2,0,0" Minimum="-60" Maximum="6" TickFrequency=".5" IsSnapToTickEnabled="True" AutomationProperties.Name="Master level"/></StackPanel>
+    <Grid Grid.Column="6" Name="StatusArea" VerticalAlignment="Center" Visibility="Hidden"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Ellipse Name="StateLamp" Width="8" Height="8" Fill="{StaticResource Clip}" Margin="0,4,8,0" VerticalAlignment="Top"/>
      <TextBlock Grid.Column="1" Name="Status" FontFamily="{StaticResource Mono}" FontSize="10.5" Foreground="{StaticResource Ink3}" TextWrapping="Wrap" MaxHeight="44" TextTrimming="CharacterEllipsis"/>
     </Grid>
-    <Button Grid.Column="8" Name="Bypass" Content="Bypass" MinWidth="92" ToolTip="Porównaj brzmienie łańcucha z czystą gitarą"/>
+    <Button Grid.Column="8" Name="Bypass" Content="Bypass" MinWidth="92" ToolTip="Compare the chain with your dry guitar"/>
    </Grid>
   </Border>
  </Grid></Window>

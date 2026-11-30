@@ -175,13 +175,24 @@
   <ControlTemplate.Triggers><Trigger Property="IsExpanded" Value="True"><Setter TargetName="Body" Property="Visibility" Value="Visible"/></Trigger></ControlTemplate.Triggers>
  </ControlTemplate></Setter.Value></Setter></Style>
 
- <!-- Copperline mark: copper C with a vibrating string on a graphite tile. -->
+ <!-- Copperline mark: one line that draws a C and runs out to a signal dot. -->
  <DrawingImage x:Key="Logo"><DrawingImage.Drawing><DrawingGroup>
-  <GeometryDrawing Geometry="M66,8 L190,8 C222,8 248,34 248,66 L248,190 C248,222 222,248 190,248 L66,248 C34,248 8,222 8,190 L8,66 C8,34 34,8 66,8 Z">
-   <GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#2A2B31" Offset="0"/><GradientStop Color="#111215" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
-  <GeometryDrawing Geometry="M178,74 A76,76 0 1 0 178,182"><GeometryDrawing.Pen><Pen Thickness="27" StartLineCap="Round" EndLineCap="Round"><Pen.Brush>
-   <LinearGradientBrush StartPoint=".1,.05" EndPoint=".9,.95"><GradientStop Color="#FFDDB5" Offset="0"/><GradientStop Color="#F49A5C" Offset=".32"/><GradientStop Color="#C9653A" Offset=".68"/><GradientStop Color="#8F3E1F" Offset="1"/></LinearGradientBrush></Pen.Brush></Pen></GeometryDrawing.Pen></GeometryDrawing>
-  <GeometryDrawing Geometry="M86,128 C99,128 101,94 115,94 C129,94 131,160 145,160 C158,160 160,110 173,110 C185,110 187,140 198,140 C207,140 209,128 228,128"><GeometryDrawing.Pen><Pen Thickness="15" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"><Pen.Brush>
-   <LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#FFE3C2" Offset="0"/><GradientStop Color="#F6A066" Offset=".5"/><GradientStop Color="#D2713F" Offset="1"/></LinearGradientBrush></Pen.Brush></Pen></GeometryDrawing.Pen></GeometryDrawing>
+  <GeometryDrawing Geometry="M157.5,88.1 A62,62 0 1 0 110,190 L170,190"><GeometryDrawing.Pen><Pen Thickness="22" Brush="#1C1B19" StartLineCap="Round" EndLineCap="Round" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+  <GeometryDrawing Brush="#F2541B"><GeometryDrawing.Geometry><EllipseGeometry Center="200,190" RadiusX="15" RadiusY="15"/></GeometryDrawing.Geometry></GeometryDrawing>
  </DrawingGroup></DrawingImage.Drawing></DrawingImage>
+
+ <!-- One segment of a capsule group; Tag carries the corner radius of its outer edge. -->
+ <Style x:Key="Segment" TargetType="Button">
+  <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/>
+  <Setter Property="Padding" Value="15,0"/><Setter Property="MinHeight" Value="34"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+   <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{Binding Tag,RelativeSource={RelativeSource TemplatedParent}}" Padding="{TemplateBinding Padding}" BorderThickness="1.5" BorderBrush="Transparent">
+    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/></Border>
+   <ControlTemplate.Triggers>
+    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="{StaticResource Well}"/></Trigger>
+    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Accent}"/></Trigger>
+    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".75"/></Trigger>
+    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".35"/></Trigger>
+   </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+ </Style>
 </ResourceDictionary>

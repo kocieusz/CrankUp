@@ -35,9 +35,12 @@ const Setting defaults[] = {
     {Fuzz, "Fuzz", 62, 45, 0, -3}, {AutoWah, "Auto-Wah", 18, 320, 55, 35},
     {Phaser, "Phaser", .6f, 80, 35, 50}, {Flanger, "Flanger", .25f, 70, 55, 50},
     {Vibe, "Lamp Vibe", 3.2f, 75, 50, 0}, {Plate, "Plate Reverb", 2.2f, 35, 18, 22},
+    {Distortion, "Distortion", 60, 120, 4500, -6},
 };
-const float lows[][4] = {{0, 0, -12, -30}, {0, 100, 0, 0}, {.05f, 0, 0, 0}, {.02f, 0, -95, 0}, {.3f, 0, 0, 0}, {.4f, 0, 0, 0}};
-const float highs[][4] = {{100, 100, 12, 6}, {40, 1500, 100, 100}, {8, 100, 85, 100}, {5, 100, 95, 100}, {12, 100, 100, 0}, {12, 100, 200, 100}};
+const float lows[][4] = {{0, 0, -12, -30}, {0, 100, 0, 0}, {.05f, 0, 0, 0}, {.02f, 0, -95, 0}, {.3f, 0, 0, 0}, {.4f, 0, 0, 0}, {0, 40, 1000, -30}};
+const float highs[][4] = {{100, 100, 12, 6}, {40, 1500, 100, 100}, {8, 100, 85, 100}, {5, 100, 95, 100}, {12, 100, 100, 0}, {12, 100, 200, 100}, {100, 400, 12000, 6}};
+constexpr int effectCount = int(sizeof(lows) / sizeof(lows[0]));
+bool oversampled(int kind) { return kind == Fuzz || kind == Distortion; }
 
 // Plucked-string guitar: decaying partials with pick-position notches.
 std::vector<float> guitar(float sr, double seconds, double level) {
@@ -136,19 +139,21 @@ void oversampler() {
     check(10 * std::log10(images / signal) < -90, "oversampler image rejection");
 }
 
-void fuzzAliasing() {
-    std::printf("Fuzz aliasing (full fuzz, bright tone, 0.3 sine):\n");
+// Clipping at full gain with the brightest tone: everything that is not a
+// harmonic of the test tone is aliasing (or noise).
+void aliasing(int kind, const char* name, float a, float b, float c, float d) {
+    std::printf("%s aliasing (full drive, bright tone, 0.3 sine):\n", name);
     const float sr = 48000; const size_t n = 32768;
     double worst = -200, top = -200;
     for (double f0 : {311.1, 1244.5, 2489.0, 3951.1, 6644.9}) {
         std::vector<float> x(n + 24000);
         for (size_t i = 0; i < x.size(); ++i) x[i] = float(.3 * std::sin(2 * pi * f0 * i / sr));
-        Rig rig(Fuzz, sr, 100, 100, 0, -12); std::vector<float> l, r; rig.render(x, l, r);
+        Rig rig(kind, sr, a, b, c, d); std::vector<float> l, r; rig.render(x, l, r);
         double ratio = inharmonic(spectrum(l.data() + 24000, n), f0, sr, n);
         (f0 < 4000 ? worst : top) = std::max(f0 < 4000 ? worst : top, ratio);
         std::printf("  %7.1f Hz: inharmonic power %.1f dB below total\n", f0, -ratio);
     }
-    check(worst < -80 && top < -70, "fuzz aliasing above -80 dB (notes) or -70 dB (6.6 kHz)");
+    check(worst < -80 && top < -70, std::string(name) + " aliasing above -80 dB (notes) or -70 dB (6.6 kHz)");
 }
 
 void latency() {
@@ -160,7 +165,7 @@ void latency() {
         float peak = 0; for (float v : l) peak = std::max(peak, std::abs(v));
         int onset = 0; while (onset < 4800 && std::abs(l[onset]) < .01f * peak) ++onset;
         std::printf("  %-13s first response at sample %d (%.3f ms)\n", s.name, onset, onset / 48.0);
-        check(onset <= (s.kind == Fuzz ? 3 : 0), std::string(s.name) + " delays the signal");
+        check(onset <= (oversampled(s.kind) ? 3 : 0), std::string(s.name) + " delays the signal");
     }
 }
 
@@ -172,7 +177,7 @@ void levels() {
         double change = db(.5 * (rms(l) + rms(r))) - db(rms(in));
         float peak = 0; for (size_t i = 0; i < l.size(); ++i) peak = std::max(peak, std::max(std::abs(l[i]), std::abs(r[i])));
         std::printf("  %-13s RMS %+5.1f dB, peak %5.1f dBFS\n", s.name, change, db(peak));
-        check(std::abs(change) < (s.kind == Fuzz ? 6 : 4.5), std::string(s.name) + " default level jump");
+        check(std::abs(change) < (oversampled(s.kind) ? 6 : 4.5), std::string(s.name) + " default level jump");
     }
 }
 
@@ -183,7 +188,7 @@ void extremes() {
     for (float sr : {32000.f, 44100.f, 48000.f, 96000.f, 192000.f}) {
         std::vector<float> x(size_t(sr * 1.2), 0.f);
         for (size_t i = 0; i < size_t(sr * .6); ++i) x[i] = std::clamp(noise(rng), -.9f, .9f);
-        for (int k = 0; k < 6; ++k) for (int corner = 0; corner < 16; ++corner) {
+        for (int k = 0; k < effectCount; ++k) for (int corner = 0; corner < 16; ++corner) {
             float v[4]; for (int j = 0; j < 4; ++j) v[j] = (corner >> j) & 1 ? highs[k][j] : lows[k][j];
             Rig rig(defaults[k].kind, sr, v[0], v[1], v[2], v[3]); std::vector<float> l, r; rig.render(x, l, r); ++runs;
             float peak = 0; bool finite = true;
@@ -204,7 +209,7 @@ void automation() {
     std::printf("Parameter automation and on/off switching:\n");
     const float sr = 48000; std::mt19937 rng(3); std::uniform_real_distribution<float> u(0, 1);
     std::vector<float> x(size_t(sr * 2)); for (size_t i = 0; i < x.size(); ++i) x[i] = float(.3 * std::sin(2 * pi * 196 * i / sr));
-    for (int k = 0; k < 6; ++k) {
+    for (int k = 0; k < effectCount; ++k) {
         auto& s = defaults[k]; Pedal pedal(s.kind, sr, nullptr); bool finite = true;
         std::vector<float> l(x), r(x); float worst = 0, prev = 0;
         for (size_t i = 0; i < x.size(); i += 32) {
@@ -221,7 +226,7 @@ void automation() {
         float steady = float(.3 * std::pow(2 * pi * 196 / sr, 2));
         std::printf("  %-13s random automation finite: %s, on/off curvature %.1fx steady sine\n", s.name, finite ? "yes" : "NO", worst / steady);
         check(finite, std::string(s.name) + " automation produced invalid samples");
-        check(s.kind == Fuzz || s.kind == Plate || worst < 3 * steady, std::string(s.name) + " clicks when switched");
+        check(oversampled(s.kind) || s.kind == Plate || worst < 3 * steady, std::string(s.name) + " clicks when switched");
     }
 }
 
@@ -271,7 +276,7 @@ void cost() {
 
 int main() {
     flushDenormals();
-    oversampler(); fuzzAliasing(); latency(); levels(); extremes(); automation(); plate(); cost();
+    oversampler(); aliasing(Fuzz, "Fuzz", 100, 100, 0, -12); aliasing(Distortion, "Distortion", 100, 40, 12000, -12); latency(); levels(); extremes(); automation(); plate(); cost();
     if (failures) { std::printf("%d effect check(s) failed.\n", failures); return 1; }
     std::printf("All effect checks passed.\n");
     return 0;

@@ -119,15 +119,15 @@ struct Host {
     }
     int attach(const wchar_t* clsid,HWND parent) {
         close();error.clear(); CLSID id{};
-        if(!clsid || CLSIDFromString(clsid,&id)!=S_OK) return fail(L"Wybierz zainstalowany sterownik ASIO.");
+        if(!clsid || CLSIDFromString(clsid,&id)!=S_OK) return fail(L"Choose an installed ASIO driver.");
         if(FAILED(CoCreateInstance(id,nullptr,CLSCTX_INPROC_SERVER,id,reinterpret_cast<void**>(&driver))))
-            return fail(L"Windows nie otworzył sterownika ASIO x64. Sprawdź instalację sterownika Focusrite.");
+            return fail(L"Windows could not open the ASIO x64 driver. Check the Focusrite driver installation.");
         long initialized=0;
-        if(!initializeDriver(driver,parent,&initialized)){close();return fail(L"Sterownik nie mógł otworzyć uchwytu urządzenia USB. Sprawdź dostępność interfejsu w panelu Focusrite.");}
+        if(!initializeDriver(driver,parent,&initialized)){close();return fail(L"The driver could not open the USB device. Check that the interface is available in the Focusrite control panel.");}
         if(!initialized) {
             char detail[128]{}; driver->errorMessage(detail); detail[127]=0;
             wchar_t wide[160]{};MultiByteToWideChar(CP_ACP,0,detail,-1,wide,160);
-            close();error=L"Sterownik nie otworzył interfejsu. Sprawdź USB i dostępność urządzenia w panelu Focusrite.";
+            close();error=L"The driver did not open the interface. Check the USB connection and the device in the Focusrite control panel.";
             if(wide[0])error+=std::wstring(L"\n")+wide;
             return 0;
         }
@@ -135,7 +135,7 @@ struct Host {
         double rate=0;
         if(driver->channels(&ins,&outs)!=0 || ins<1 || outs<2 || driver->getRate(&rate)!=0 ||
             !std::isfinite(rate) || rate<32000 || rate>192000 || driver->bufferSize(&min,&max,&pref,&step)!=0 ||
-            pref<1 || pref>32768) {close();return fail(L"Sterownik musi udostępniać wejście, dwa wyjścia oraz częstotliwość 32–192 kHz.");}
+            pref<1 || pref>32768) {close();return fail(L"The driver must offer an input, two outputs and a sample rate of 32–192 kHz.");}
         info={int(pref),int(ins),int(outs),-1,-1,rate};return 1;
     }
     void latency(){
@@ -192,7 +192,7 @@ API const wchar_t* fxError(){return host.error.c_str();}
 API void fxClose(){host.close();}
 API int fxAttach(const wchar_t* clsid,HWND parent){return host.attach(clsid,parent);}
 API void fxInfo(Info* info){*info=host.info;}
-API int fxPanel(){return host.driver && (host.driver->panel()==0 || host.fail(L"Sterownik nie udostępnił panelu ustawień."));}
+API int fxPanel(){return host.driver && (host.driver->panel()==0 || host.fail(L"The driver has no settings panel."));}
 API int fxEndpoints(){
     try {host.endpoints.clear();return SUCCEEDED(playback::devices(host.endpoints))?int(host.endpoints.size()):-1;}
     catch(...){return -1;}
@@ -212,15 +212,15 @@ API int fxChannelName(int i,int isInput,wchar_t* name,int capacity){
 }
 API int fxChannel(int i,wchar_t* name,int capacity){return fxChannelName(i,1,name,capacity);}
 API int fxPrepareSized(int input,int firstOutput,const wchar_t* endpoint,int requested){
-    if(!host.driver || host.buffers || input<0 || input>=host.info.inputs) return host.fail(L"Wybierz dostępne wejście instrumentalne.");
-    if(firstOutput<0 || firstOutput>=host.info.outputs-1)return host.fail(L"Wybrana para wyjść ASIO jest niedostępna.");
+    if(!host.driver || host.buffers || input<0 || input>=host.info.inputs) return host.fail(L"Choose an available instrument input.");
+    if(firstOutput<0 || firstOutput>=host.info.outputs-1)return host.fail(L"The selected ASIO output pair is unavailable.");
     try{
         for(int j=0;j<3;++j) {
             auto& b=host.io[j];b={};b.input=(j==0);b.channel=j==0?input:firstOutput+j-1;
             ChannelInfo c{};c.channel=b.channel;c.input=b.input;
-            if(host.driver->channelInfo(&c)!=0) return host.fail(L"Sterownik nie podał formatu kanału.");
+            if(host.driver->channelInfo(&c)!=0) return host.fail(L"The driver did not report a channel format.");
             host.formats[j].type=c.type;
-            if(!host.formats[j].supported()) return host.fail(L"Nieobsługiwany format. Wybierz sterownik Focusrite USB ASIO.");
+            if(!host.formats[j].supported()) return host.fail(L"Unsupported sample format. Choose the Focusrite USB ASIO driver.");
         }
         int preferred=host.info.frames,n=preferred;
         long lo=0,hi=0,pref=0,step=0;
@@ -235,7 +235,7 @@ API int fxPrepareSized(int input,int firstOutput,const wchar_t* endpoint,int req
             return host.driver->createBuffers(host.io,3,frames,&callbacks)==0;
         };
         if(!allocate(n)){
-            if(n==preferred || !allocate(preferred))return host.fail(L"Sterownik odrzucił bufor. Sprawdź ustawienia Focusrite i dostępność urządzenia.");
+            if(n==preferred || !allocate(preferred))return host.fail(L"The driver rejected the buffer. Check the Focusrite settings and that the device is available.");
             n=preferred;
         }
         host.buffers=true; host.post=host.driver->ready()==0;
@@ -243,32 +243,32 @@ API int fxPrepareSized(int input,int firstOutput,const wchar_t* endpoint,int req
             HRESULT hr=host.windows.open(endpoint,host.info.rate,n);
             if(FAILED(hr)){
                 wchar_t message[240]{};
-                swprintf_s(message,L"Nie można otworzyć wybranego wyjścia Windows (0x%08X). Sprawdź urządzenie w ustawieniach dźwięku i wybierz dostępne wyjście.",unsigned(hr));
+                swprintf_s(message,L"Cannot open the selected Windows output (0x%08X). Check the device in Sound settings and choose an available output.",unsigned(hr));
                 return host.fail(message);
             }
             host.external=true;
         }
         host.latency();host.reset=0;host.overruns=0;host.resyncs=0;host.load=0;host.inputPeak=0;host.outputPeak=0;
         return 1;
-    }catch(...){return host.fail(L"Brak pamięci na bufory dźwięku.");}
+    }catch(...){return host.fail(L"Not enough memory for the audio buffers.");}
 }
 API int fxPrepareRoute(int input,int firstOutput,const wchar_t* endpoint){return fxPrepareSized(input,firstOutput,endpoint,0);}
 API int fxPrepare(int input){return fxPrepareRoute(input,0,nullptr);}
 API int fxStart(){
-    if(!host.buffers || host.running) return host.fail(L"Najpierw przygotuj interfejs audio.");
-    if(host.driver->start()!=0) return host.fail(L"Nie udało się uruchomić ASIO. Sprawdź połączenie USB i ustawienia bufora.");
+    if(!host.buffers || host.running) return host.fail(L"Prepare the audio interface first.");
+    if(host.driver->start()!=0) return host.fail(L"ASIO did not start. Check the USB connection and the buffer settings.");
     host.running=true;return 1;
 }
 API int fxShare(int enabled,int parallel,const wchar_t* endpoint){
     host.stopSharing();
     if(!enabled)return 1;
-    if(!host.running||host.external||!endpoint||!*endpoint)return host.fail(L"Wybierz odsłuch ASIO i wyjście Windows dla widzów.");
+    if(!host.running||host.external||!endpoint||!*endpoint)return host.fail(L"Choose ASIO monitoring and a Windows output for the audience.");
     HRESULT hr;
     try {hr=host.audience.open(endpoint,host.info.rate,host.info.frames,parallel==0);}
     catch(...){hr=E_OUTOFMEMORY;}
     if(FAILED(hr)){
         wchar_t detail[200]{};
-        swprintf_s(detail,L"Wyjście dla widzów jest niedostępne (0x%08X). Odsłuch ASIO działa. Wybierz inne wyjście w ustawieniach audio.",unsigned(hr));
+        swprintf_s(detail,L"The audience output is unavailable (0x%08X). ASIO monitoring continues. Choose another output in Audio Settings.",unsigned(hr));
         return host.fail(detail);
     }
     host.shareMode.store(parallel?Host::Parallel:Host::AudienceOnly);
@@ -289,21 +289,21 @@ API double fxWindowsPeriodMs(){
     return host.shareMode.load()==Host::AudienceOnly?host.audience.quantumMs:0.;
 }
 API int fxIR(int id,const float* ir,int n,int rate){
-    if(n<0 || n>65536 || (n>0 && (!ir || rate<8000 || rate>384000))) return host.fail(L"Nieprawidłowy plik IR.");
+    if(n<0 || n>65536 || (n>0 && (!ir || rate<8000 || rate>384000))) return host.fail(L"Invalid IR file.");
     try {
         std::vector<float> samples;
-        if(n>0) {samples.assign(ir,ir+n);for(float v:samples) if(!std::isfinite(v) || std::abs(v)>8) return host.fail(L"Nieprawidłowe próbki IR.");}
+        if(n>0) {samples.assign(ir,ir+n);for(float v:samples) if(!std::isfinite(v) || std::abs(v)>8) return host.fail(L"Invalid IR samples.");}
         host.dsp.setImpulse(id,std::move(samples),rate); return 1;
-    }catch(...){return host.fail(L"Nie udało się wczytać impulsu.");}
+    }catch(...){return host.fail(L"Could not load the impulse.");}
 }
 API int fxGraph(const copper::Spec* specs,int count,float in,float out,int bypass){
     if(count<0 || count>copper::maxPedals || (count && !specs) || !std::isfinite(in) || !std::isfinite(out)) return 0;
     for(int i=0;i<count;++i) {
         int verdict=copper::validate(specs[i]);
-        if(verdict==1) return host.fail(L"Nieznany efekt.");
+        if(verdict==1) return host.fail(L"Unknown effect.");
         if(verdict==2)
-            return host.fail(L"Parametr efektu poza zakresem.");
+            return host.fail(L"Effect parameter out of range.");
     }
     try{host.dsp.publish(specs,count,std::clamp(in,-24.f,24.f),std::clamp(out,-60.f,6.f),bypass!=0);return 1;}
-    catch(...){return host.fail(L"Nie udało się przygotować łańcucha efektów.");}
+    catch(...){return host.fail(L"Could not prepare the effect chain.");}
 }

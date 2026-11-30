@@ -39,7 +39,7 @@ sealed class DialControl : Slider {
         Focusable=true;Cursor=Cursors.SizeNS;Height=86;Minimum=dial.Min;Maximum=dial.Max;
         SmallChange=dial.Step;LargeChange=dial.Step*10;Value=value;
         System.Windows.Automation.AutomationProperties.SetName(this,dial.Name);
-        ToolTip="Przeciągnij w górę lub w dół. Shift: precyzyjnie. Dwuklik: wartość domyślna.";
+        ToolTip="Drag up or down. Shift: fine. Double-click: default value.";
         ValueChanged+=delegate{changed(dial.Limit(Math.Round(Value/dial.Step)*dial.Step));InvalidateVisual();};
         GotKeyboardFocus+=delegate{InvalidateVisual();};LostKeyboardFocus+=delegate{InvalidateVisual();};
     }

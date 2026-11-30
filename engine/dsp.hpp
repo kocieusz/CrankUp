@@ -13,17 +13,17 @@
 namespace copper {
 constexpr int maxPedals = 24, chunk = 32;
 enum Kind { Gate, Compressor, Drive, Amp, Cab, Equalizer, Chorus, Tremolo, Delay, Room,
-            Fuzz, AutoWah, Phaser, Flanger, Vibe, Plate, KindCount };
+            Fuzz, AutoWah, Phaser, Flanger, Vibe, Plate, Distortion, KindCount };
 struct Spec { int id, kind, enabled; float a,b,c,d; };
 // Accepted ranges per kind for the four parameters (UI limits; anything else is rejected).
 // 0 valid, 1 unknown effect, 2 parameter out of range.
 inline int validate(const Spec& s) noexcept {
     // Gate, Compressor, Overdrive, Amp, Cabinet, EQ, Chorus, Tremolo, Echo, Room,
-    // Fuzz, Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate.
+    // Fuzz, Auto-Wah, Phaser, Flanger, Lamp Vibe, Plate, Distortion.
     static constexpr float lo[][4]={{-85,10,-80,0},{-48,1,-12,0},{0,350,-30,0},{0,500,-36,0},{20,1200,-24,0},{-18,-18,-18,0},{.05f,.2f,0,0},{.1f,0,0,0},{10,0,0,0},{.2f,0,0,0},
-        {0,0,-12,-30},{0,100,0,0},{.05f,0,0,0},{.02f,0,-95,0},{.3f,0,0,0},{.4f,0,0,0}};
+        {0,0,-12,-30},{0,100,0,0},{.05f,0,0,0},{.02f,0,-95,0},{.3f,0,0,0},{.4f,0,0,0},{0,40,1000,-30}};
     static constexpr float hi[][4]={{-15,1000,-12,0},{0,16,18,0},{40,10000,6,0},{48,12000,0,0},{350,18000,12,0},{18,18,18,0},{6,10,100,0},{16,100,0,0},{1200,92,100,0},{9,100,100,0},
-        {100,100,12,6},{40,1500,100,100},{8,100,85,100},{5,100,95,100},{12,100,100,0},{12,100,200,100}};
+        {100,100,12,6},{40,1500,100,100},{8,100,85,100},{5,100,95,100},{12,100,100,0},{12,100,200,100},{100,400,12000,6}};
     static_assert(sizeof(lo)/sizeof(lo[0])==KindCount && sizeof(hi)/sizeof(hi[0])==KindCount,"one range row per effect");
     if(s.kind<0 || s.kind>=KindCount) return 1;
     const float v[]={s.a,s.b,s.c,s.d};
@@ -111,6 +111,8 @@ inline Params prepare(const Spec& s,float sr) {
         p[0]=s.a/sr; p[1]=5.5f*s.b*.01f; p[2]=fb; p[3]=m;
         p[4]=(1+1.48f*m*(1-m))*std::pow(10.f,.15f*fb*fb*m); break;
     }
+    case Distortion: p[0]=gain(10+.42f*s.a); p[1]=s.b; p[2]=s.c;
+        p[3]=gain(s.d-8.6f-8.5f*(1-std::exp(-s.a/26))+1.5f*std::log10(s.b/40)); break;
     case Vibe: {
         float m=s.c*.01f;
         p[0]=s.a/sr; p[1]=s.b*.01f; p[2]=m; p[3]=1+4*m*(1-m)*(.2f+.33f*std::sqrt(s.b*.01f)); break;
@@ -130,6 +132,7 @@ inline std::unique_ptr<fx::Unit> makeUnit(int kind,float sr) {
     case Flanger: return std::make_unique<fx::FlangerUnit>(sr);
     case Vibe: return std::make_unique<fx::VibeUnit>(sr);
     case Plate: return std::make_unique<fx::PlateUnit>(sr);
+    case Distortion: return std::make_unique<fx::DistortionUnit>(sr);
     default: return nullptr;
     }
 }

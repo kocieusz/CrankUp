@@ -67,14 +67,14 @@ struct AudioChoice: Codable, Equatable {
     @discardableResult func start(rig: Rig, bypass: Bool) -> Bool {
         stop()
         refreshDevices()
-        guard let output = outputDevice else { problem = "Wybierz wyjście audio w ustawieniach."; return false }
+        guard let output = outputDevice else { problem = "Choose an audio output in the settings."; return false }
         let input = inputDevice
         uploaded.removeAll()
         publish(rig: rig, bypass: bypass)
         let ok = copper_start(input?.id ?? 0, Int32(choice.inputChannel), output.id, Int32(choice.outputPair * 2), Int32(choice.frames))
         guard ok == 1 else { problem = String(cString: copper_error()); return false }
         running = true
-        problem = input == nil ? "Brak wejścia: wybierz urządzenie z wejściem gitarowym." : nil
+        problem = input == nil ? "No input: choose a device with a guitar input." : nil
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         timer = t
@@ -112,7 +112,7 @@ struct AudioChoice: Codable, Equatable {
         copper_metrics(&m)
         if m.lost != 0 {
             stop()
-            problem = "Urządzenie audio zmieniło ustawienia lub zostało odłączone. Włącz odsłuch ponownie."
+            problem = "The audio device changed its settings or was disconnected. Start monitoring again."
             return
         }
         // Peak hold falling 4 dB per tick, like the Windows meters.

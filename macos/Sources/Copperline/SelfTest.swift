@@ -6,7 +6,7 @@ enum SelfTest {
         var failures = 0
         func check(_ ok: Bool, _ what: String) { if !ok { print("FAIL: \(what)"); failures += 1 } }
         let catalog = Catalog.shared
-        check(catalog.effects.count == 16, "16 effects in the catalogue")
+        check(catalog.effects.count == 17, "17 effects in the catalogue")
         check(Set(catalog.menuOrder) == Set(0..<catalog.effects.count) && catalog.menuOrder.count == catalog.effects.count, "menu lists every effect once")
         for e in catalog.effects {
             check(!Glyph.parse(e.icon).boundingRect.isEmpty, "glyph of \(e.name)")
@@ -16,7 +16,7 @@ enum SelfTest {
                 check(abs(d.actual(d.normal(d.defaultValue)) - d.defaultValue) < 1e-6 * max(1, abs(d.defaultValue)), "knob mapping of \(e.name) / \(d.name)")
             }
         }
-        check(catalog.tones.count == 49 && catalog.tones.filter { $0.pedals.isEmpty }.count == 1, "49 factory entries, one empty chain")
+        check(catalog.tones.count == 53 && catalog.tones.filter { $0.pedals.isEmpty }.count == 1, "53 factory entries, one empty chain")
         check(Set(catalog.tones.map(\.bank)) == Set(catalog.banks), "every bank is used")
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("copperline-selftest-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

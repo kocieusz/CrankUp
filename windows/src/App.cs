@@ -21,10 +21,10 @@ using Microsoft.Win32;
 using Path=System.IO.Path;
 
 [assembly: AssemblyTitle("Copperline")]
-[assembly: AssemblyDescription("Procesor efektów gitarowych ASIO dla Windows x64")]
+[assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
 [assembly: AssemblyProduct("Copperline Guitar Effects")]
-[assembly: AssemblyVersion("2.0.0.0")]
-[assembly: AssemblyFileVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyFileVersion("2.1.0.0")]
 
 namespace Copperline {
 class App {
@@ -34,7 +34,7 @@ class App {
     bool shareRequested,parallelMonitor=true;
     static readonly int[] bufferSizes={16,32,64,128,0};
     int requestedFrames=32;
-    string shareEndpoint="@default",shareLabel="Windows · Domyślne urządzenie odtwarzania",shareError;
+    string shareEndpoint="@default",shareLabel="Windows · Default playback device",shareError;
     readonly Dictionary<int,Impulse> uploaded=new Dictionary<int,Impulse>();
     readonly string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Copperline");
     static readonly string[] rowNames={"Up","Down","Copy","Remove"};
@@ -102,14 +102,14 @@ class App {
                 int savedBuffer=(int?)x.Attribute("buffer")??32;
                 if(Array.IndexOf(bufferSizes,savedBuffer)>=0)requestedFrames=savedBuffer;
             }
-        }catch(Exception){recovery="Poprzednia sesja jest nieczytelna. Załadowano dostępne ustawienia.";}
+        }catch(Exception){recovery="The previous session could not be read. The available settings were loaded.";}
         chain.SelectionChanged+=delegate{if(!changing)ShowEditor();};
         win.PreviewKeyDown+=(s,e)=>{if(!chain.IsKeyboardFocusWithin)return;
             if(Keyboard.Modifiers==ModifierKeys.Alt && (e.SystemKey==Key.Up || e.SystemKey==Key.Down || e.SystemKey==Key.Left || e.SystemKey==Key.Right)){
                 Move(e.SystemKey==Key.Up||e.SystemKey==Key.Left?-1:1);e.Handled=true;}
             if(e.Key==Key.Delete&&Selected!=null){Remove();e.Handled=true;}};
         Click("Add",AddMenu);Click("Copy",Duplicate);Click("Remove",Remove);Click("Up",()=>Move(-1));Click("Down",()=>Move(1));
-        Click("Presets",PresetMenu);Click("Save",Save);Click("OnOff",TogglePedal);Click("Device",DeviceDialog);
+        Click("Presets",PresetMenu);Click("Open",OpenFile);Click("Save",Save);Click("OnOff",TogglePedal);Click("Device",DeviceDialog);
         Click("Play",()=>{if(playing)Stop();else Start();});
         var share=Get<ToggleButton>("Share");
         share.Click+=delegate{Guard(()=>{
@@ -117,7 +117,7 @@ class App {
             if(playing){ApplySharing();Tick();}else Offline();
         });};
         Click("Bypass",()=>{bypass=!bypass;UpdateBypass();Publish();});
-        master.ValueChanged+=delegate{Get<TextBlock>("VolumeLabel").Text=master.Value.ToString("0.#")+" dB";
+        master.ValueChanged+=delegate{Get<TextBlock>("VolumeLabel").Text=master.Value.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" dB";
             if(!changing){rig.Master=master.Value;Changed();}};
         timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
         timer.Tick+=delegate{Guard(Tick);};
@@ -128,17 +128,15 @@ class App {
                     new XAttribute("endpoint",endpoint),new XAttribute("outputLabel",outputLabel),
                     new XAttribute("shareEndpoint",shareEndpoint),new XAttribute("shareLabel",shareLabel),
                     new XAttribute("parallelMonitor",parallelMonitor),new XAttribute("buffer",requestedFrames)).Save(Path.Combine(folder,"device.xml"));
-            }catch(Exception e){MessageBox.Show(win,e.Message,"Zapis sesji",MessageBoxButton.OK,MessageBoxImage.Information);}};
+            }catch(Exception e){MessageBox.Show(win,e.Message,"Saving session",MessageBoxButton.OK,MessageBoxImage.Information);}};
         Redraw(rig.Pedals.Count>1?1:0);UpdateBypass();Offline(recovery);timer.Start();
     }
     IntPtr Handle{get{return new WindowInteropHelper(win).EnsureHandle();}}
     Pedal Selected { get {int i=chain.SelectedIndex;return i>=0&&i<rig.Pedals.Count?rig.Pedals[i]:null;} }
     void Changed(){dirty=true;Title();Publish();}
     void Title(){
-        int index=Array.IndexOf(Rig.Names,rig.Name);
         var title=Get<TextBlock>("RigName");title.Text=rig.Name;title.ToolTip=rig.Name;
-        string bank=index<0?"Własny preset":FactoryPresets.All[index].Bank;
-        Get<TextBlock>("RigBank").Text=(index>=0&&index!=4?"Preset  /  ":"")+bank+(dirty?"  ·  Niezapisane zmiany":"");
+        Get<Ellipse>("DirtyDot").Visibility=dirty?Visibility.Visible:Visibility.Collapsed;
     }
     void Publish(){
         var active=new HashSet<int>();var specs=new Native.Spec[rig.Pedals.Count];
@@ -158,7 +156,7 @@ class App {
     void Redraw(int index){
         changing=true;
         try{
-            master.Value=rig.Master;Get<TextBlock>("VolumeLabel").Text=rig.Master.ToString("0.#")+" dB";
+            master.Value=rig.Master;Get<TextBlock>("VolumeLabel").Text=rig.Master.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture)+" dB";
             chain.Items.Clear();
             for(int i=0;i<rig.Pedals.Count;i++)chain.Items.Add(Card(rig.Pedals[i],i));
             chain.SelectedIndex=rig.Pedals.Count==0?-1:Math.Max(0,Math.Min(index,rig.Pedals.Count-1));
@@ -177,7 +175,7 @@ class App {
         tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});tile.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         var swatch=Swatch(def,32);swatch.HorizontalAlignment=HorizontalAlignment.Left;tile.Children.Add(swatch);
         var led=new Ellipse{Width=9,Height=9,Fill=p.Enabled?Color("#F2541B"):Brushes.Transparent,Stroke=Color(p.Enabled?"#F2541B":"#9C968A"),StrokeThickness=1.5,
-            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,2,0,0),ToolTip=p.Enabled?"Włączony":"Ominięty"};
+            HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(0,2,0,0),ToolTip=p.Enabled?"On":"Bypassed"};
         tile.Children.Add(led);
         var name=Label(def.Name,13.5,Color("#1C1B19"));name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;
         Grid.SetRow(name,2);tile.Children.Add(name);
@@ -185,7 +183,7 @@ class App {
         var number=Caps((position+1).ToString("00"),Color("#5F5B53"),9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
         var group=Caps(def.Group,Color("#9C968A"),9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
         Grid.SetRow(meta,3);tile.Children.Add(meta);
-        System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", włączony":", ominięty"));
+        System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", on":", bypassed"));
         return tile;
     }
     void ShowEditor(){
@@ -194,27 +192,25 @@ class App {
         int i=chain.SelectedIndex;foreach(var name in rowNames)Get<Button>(name).IsEnabled=p!=null;
         Get<Button>("Up").IsEnabled=i>0;Get<Button>("Down").IsEnabled=i>=0&&i+1<rig.Pedals.Count;
         Get<Button>("Copy").IsEnabled=p!=null&&rig.Pedals.Count<24;
-        Get<TextBlock>("Count").Text=(p==null?"Łańcuch pusty":"Moduł "+(i+1).ToString("00")+" / "+rig.Pedals.Count.ToString("00"))+"  ·  "+rig.Pedals.Count+" / 24 modułów";
-        Get<TextBlock>("Count").Text=Get<TextBlock>("Count").Text.ToUpperInvariant();
         var toggle=Get<Button>("OnOff");toggle.Visibility=p==null?Visibility.Collapsed:Visibility.Visible;
         if(p==null)return;var def=EffectType.All[p.Kind];
         Get<TextBlock>("EffectTitle").Text=def.Name;Get<TextBlock>("EffectGroup").Text=def.Group.ToUpperInvariant();
         Get<TextBlock>("Description").Text=def.About;
         Get<Border>("EffectSwatch").Background=Color(def.Color);Get<System.Windows.Shapes.Path>("EffectGlyph").Data=Geometry.Parse(def.Shape);
-        toggle.Content=p.Enabled?"Włączony":"Ominięty";
+        toggle.Content=p.Enabled?"On":"Bypassed";
         toggle.Background=Color(p.Enabled?"#F2541B":"#E4DFD5");toggle.BorderBrush=p.Enabled?Brushes.White:Color("#5F5B53");
         toggle.HorizontalContentAlignment=p.Enabled?HorizontalAlignment.Right:HorizontalAlignment.Left;
         knobs.Columns=def.Dials.Length;
         var fine=new StackPanel();
         for(int j=0;j<def.Dials.Length;j++)AddParameter(p,j,knobs,fine);
-        var details=new Expander{Header="REGULACJA SUWAKAMI",Content=fine,Style=(Style)win.FindResource("FineControls")};
+        var details=new Expander{Header="FINE CONTROL",Content=fine,Style=(Style)win.FindResource("FineControls")};
         box.Children.Add(details);
         if(p.Kind==4){
-            var heading=Caps("Odpowiedź impulsowa",Color("#9C968A"));heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
-            var ir=Label(p.IR==null?"Kolumna 4×12 · wbudowana":p.IR.Name,12.5,Color("#1C1B19"));ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
+            var heading=Caps("Impulse response",Color("#9C968A"));heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
+            var ir=Label(p.IR==null?"Built-in 4×12 cabinet":p.IR.Name,12.5,Color("#1C1B19"));ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
             var actions=new WrapPanel{Margin=new Thickness(0,8,0,0)};
-            var load=new Button{Content="Wczytaj IR WAV…",MinHeight=30,Padding=new Thickness(12,0,12,0),FontSize=12};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
-            if(p.IR!=null){var clear=new Button{Content="Wbudowana",Margin=new Thickness(6,0,0,0),MinHeight=30,FontSize=12,Style=(Style)win.FindResource("Quiet")};
+            var load=new Button{Content="Load IR WAV…",MinHeight=30,Padding=new Thickness(12,0,12,0),FontSize=12};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
+            if(p.IR!=null){var clear=new Button{Content="Built-in",Margin=new Thickness(6,0,0,0),MinHeight=30,FontSize=12,Style=(Style)win.FindResource("Quiet")};
                 clear.Click+=delegate{p.IR=null;Changed();ShowEditor();};actions.Children.Add(clear);}
             box.Children.Add(actions);
         }
@@ -237,12 +233,12 @@ class App {
         slider.ValueChanged+=delegate{if(syncing)return;double v=d.Log?d.Min*Math.Pow(d.Max/d.Min,slider.Value):slider.Value;
             knob.Value=d.Limit(Math.Round(v/d.Step)*d.Step);};
         slider.MouseDoubleClick+=(s,e)=>{knob.Value=d.Default;e.Handled=true;};
-        slider.ToolTip="Kliknij dwukrotnie, aby przywrócić wartość domyślną.";
+        slider.ToolTip="Double-click to restore the default value.";
         System.Windows.Automation.AutomationProperties.SetName(slider,d.Name);
         cell.Children.Add(name);cell.Children.Add(knob);cell.Children.Add(readout);knobs.Children.Add(cell);
         var label=Label(d.Name,12,Color("#5F5B53"));label.Margin=new Thickness(0,8,0,0);fine.Children.Add(label);fine.Children.Add(slider);
     }
-    void LoadIR(Pedal p){var dlg=new OpenFileDialog{Title="Odpowiedź impulsowa kolumny",Filter="Impuls WAV (*.wav)|*.wav"};if(dlg.ShowDialog(win)==true){p.IR=Impulse.Wav(dlg.FileName);Changed();ShowEditor();}}
+    void LoadIR(Pedal p){var dlg=new OpenFileDialog{Title="Cabinet impulse response",Filter="WAV impulse (*.wav)|*.wav"};if(dlg.ShowDialog(win)==true){p.IR=Impulse.Wav(dlg.FileName);Changed();ShowEditor();}}
     void EditAt(int index){dirty=true;Redraw(index);}
     void TogglePedal(){if(Selected!=null){Selected.Enabled=!Selected.Enabled;EditAt(chain.SelectedIndex);}}
     void Duplicate(){if(Selected==null||rig.Pedals.Count>=24)return;int i=chain.SelectedIndex+1;rig.Pedals.Insert(i,Selected.Duplicate());EditAt(i);}
@@ -295,25 +291,26 @@ class App {
         use.Click+=delegate{choose();};
         tones.MouseDoubleClick+=(s,e)=>{if(ItemsControl.ContainerFromElement(tones,e.OriginalSource as DependencyObject) is ListBoxItem){choose();e.Handled=true;}};
         ((Button)dialog.FindName("OpenFile")).Click+=delegate{
-            var open=new OpenFileDialog{Filter="Preset Copperline (*.copper)|*.copper"};
+            var open=new OpenFileDialog{Filter="Copperline preset (*.copper)|*.copper"};
             if(open.ShowDialog(dialog)==true){file=open.FileName;dialog.DialogResult=true;}
         };
         banks.SelectedIndex=Math.Max(0,Array.FindIndex(entries,a=>Array.IndexOf(a,current)>=0));
         if(onShown!=null)dialog.ContentRendered+=delegate{onShown(dialog);};
         if(dialog.ShowDialog()==true)Replace(()=>file!=null?Rig.Read(file):Rig.Factory(selected));
     }
-    void Replace(Func<Rig> next){if(dirty && MessageBox.Show(win,"Zastąpić zmiany bieżącego presetu?","Zmiana presetu",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;SetRig(next());}
-    void Save(){var d=new SaveFileDialog{Filter="Preset Copperline (*.copper)|*.copper",DefaultExt=".copper",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
+    void OpenFile(){var open=new OpenFileDialog{Filter="Copperline preset (*.copper)|*.copper"};if(open.ShowDialog(win)==true){string file=open.FileName;Replace(()=>Rig.Read(file));}}
+    void Replace(Func<Rig> next){if(dirty && MessageBox.Show(win,"Discard the changes to the current preset?","Change preset",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;SetRig(next());}
+    void Save(){var d=new SaveFileDialog{Filter="Copperline preset (*.copper)|*.copper",DefaultExt=".copper",FileName=string.Concat(rig.Name.Split(Path.GetInvalidFileNameChars()))};
         if(d.ShowDialog(win)!=true)return;string old=rig.Name;rig.Name=Path.GetFileNameWithoutExtension(d.FileName);
         try{rig.Write(d.FileName);}catch{rig.Name=old;throw;}dirty=false;Title();}
-    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass aktywny":"Bypass";if(bypass)button.Style=(Style)win.FindResource("InkButton");else button.ClearValue(FrameworkElement.StyleProperty);}
+    void UpdateBypass(){var button=Get<Button>("Bypass");button.Content=bypass?"Bypass On":"Bypass";if(bypass)button.Style=(Style)win.FindResource("InkButton");else button.ClearValue(FrameworkElement.StyleProperty);}
     void ShowSharing(){
         var button=Get<ToggleButton>("Share");bool automatic=endpoint.Length>0;
         button.IsEnabled=!automatic;button.IsChecked=automatic||shareRequested;
-        button.Content=automatic?"Dźwięk dla widzów · auto":"Dźwięk dla widzów";
-        button.ToolTip=shareError??(automatic?"Przy wyjściu Windows gitara jest już dostępna do przechwycenia. Dźwięk transmisji włączasz w aplikacji do udostępniania.":
-            !shareRequested?"Udostępnij gitarę z efektami jako dźwięk okna Copperline.":
-            (playing?"Gitara dla widzów → ":"Po włączeniu odsłuchu gitara trafi do → ")+shareLabel);
+        button.Content=automatic?"Stream Audio · Auto":"Stream Audio";
+        button.ToolTip=shareError??(automatic?"With a Windows output the guitar is already available to capture. Turn on audio sharing in your call or streaming app.":
+            !shareRequested?"Share the processed guitar as the audio of the Copperline window.":
+            (playing?"Guitar for your audience → ":"Once monitoring starts, the guitar goes to → ")+shareLabel);
     }
     void ApplySharing(){
         shareError=null;
@@ -323,9 +320,13 @@ class App {
         }
         ShowSharing();
     }
-    void Offline(string msg=null){var play=Get<Button>("Play");play.Content="Włącz odsłuch";play.Style=(Style)win.FindResource("InkButton");ShowSharing();
-        Get<Ellipse>("StateLamp").Fill=Color(msg==null?"#9C968A":"#D3301F");
-        Get<TextBlock>("Status").Text=msg??("Odsłuch wyłączony   ·   "+(deviceName??"Brak sterownika ASIO x64")+" → "+outputLabel);
+    // The status line only appears for problems; routine readouts stay out of the way.
+    void Say(string msg){
+        Get<TextBlock>("Status").Text=msg??"";
+        Get<FrameworkElement>("StatusArea").Visibility=string.IsNullOrEmpty(msg)?Visibility.Hidden:Visibility.Visible;
+    }
+    void Offline(string msg=null){var play=Get<Button>("Play");play.Content="Start Monitoring";play.Style=(Style)win.FindResource("InkButton");ShowSharing();
+        Say(msg);
         holdIn=holdOut=-60;Level("In",holdIn);Level("Out",holdOut);}
     void Stop(){Native.fxClose();playing=false;Offline();}
     string[] Channels(Native.Info d){var names=new string[Math.Min(256,d.Inputs)];for(int i=0;i<names.Length;i++){var s=new StringBuilder(128);names[i]=Native.fxChannel(i,s,s.Capacity)!=0?s.ToString():"Input "+(i+1);}return names;}
@@ -336,41 +337,33 @@ class App {
         return names.Length==1||loop?0:1;
     }
     void Start(){
-        if(string.IsNullOrEmpty(clsid))throw new InvalidOperationException("Brak sterownika ASIO x64. Zainstaluj sterownik Focusrite dla swojej generacji Scarlett Solo.");
+        if(string.IsNullOrEmpty(clsid))throw new InvalidOperationException("No ASIO x64 driver found. Install the Focusrite driver for your Scarlett Solo generation.");
         try{
             Native.Check(Native.fxAttach(clsid,Handle));Native.fxInfo(out info);
             string[] names=Channels(info);activeChannel=channel<0?AutoInput(names):channel;
             Native.Check(Native.fxPrepareSized(activeChannel,string.IsNullOrEmpty(endpoint)?outputPair:0,endpoint,requestedFrames));Native.fxInfo(out info);
-            Publish();Native.Check(Native.fxStart());playing=true;ApplySharing();Get<Ellipse>("StateLamp").Fill=Color("#F2541B");var play=Get<Button>("Play");play.Content="Odsłuch włączony";play.Style=(Style)win.FindResource("Primary");Tick();
+            Publish();Native.Check(Native.fxStart());playing=true;ApplySharing();Say(shareError);var play=Get<Button>("Play");play.Content="Monitoring";play.Style=(Style)win.FindResource("Primary");Tick();
         }catch{Stop();throw;}
     }
     void Level(string prefix,double db){
         var bar=Get<ProgressBar>(prefix+"Meter");bar.Value=Math.Max(0,db+60);
         bar.Foreground=Color(db>=-1?"#D3301F":db>=-9?"#F2541B":"#1C1B19");
-        Get<TextBlock>(prefix+"Db").Text=(db<=-60?"−∞":db.ToString("0.0"))+" dB";
+        Get<TextBlock>(prefix+"Db").Text=(db<=-60?"−∞":db.ToString("0.0",System.Globalization.CultureInfo.InvariantCulture))+" dB";
     }
     void Tick(){
         if(!playing)return;Native.Metrics m;Native.fxMetrics(out m);
-        if((m.Reset&4)!=0){Stop();Offline("Wyjście Windows przestało odpowiadać. Wybierz dostępne urządzenie w Ustawienia audio i włącz odsłuch.");return;}
-        if((m.Reset&1)!=0){Stop();if((DateTime.UtcNow-lastReset).TotalSeconds<2){Offline("Sterownik zmienia ustawienia. Po ich ustaleniu włącz ponownie odsłuch.");return;}
+        if((m.Reset&4)!=0){Stop();Offline("The Windows output stopped responding. Choose an available device in Audio Settings and start monitoring again.");return;}
+        if((m.Reset&1)!=0){Stop();if((DateTime.UtcNow-lastReset).TotalSeconds<2){Offline("The driver is changing its settings. Start monitoring again once they settle.");return;}
             lastReset=DateTime.UtcNow;Start();return;}
         if((m.Reset&2)!=0)Native.fxInfo(out info);
         if((m.Reset&8)!=0){
             Native.fxShare(0,0,null);shareRequested=false;
-            shareError="Utracono wyjście dla widzów. Odsłuch ASIO działa. Wybierz dostępne wyjście w ustawieniach audio.";
+            shareError="The audience output was lost. ASIO monitoring continues. Choose an available output in Audio Settings.";
             ShowSharing();
         }
         holdIn=Math.Max(holdIn-4,20*Math.Log10(Math.Max(.001,m.Input)));holdOut=Math.Max(holdOut-4,20*Math.Log10(Math.Max(.001,m.Output)));
         Level("In",holdIn);Level("Out",holdOut);
-        string delay=info.InputLatency>=0&&info.OutputLatency>=0?((info.InputLatency+info.OutputLatency)*1000/info.Rate).ToString("0.0")+" ms":"brak danych";
-        bool onWindows=endpoint.Length>0||(shareRequested&&!parallelMonitor);
-        string routeTiming=onWindows?"WASAPI · okres "+Native.fxWindowsPeriodMs().ToString("0.0")+" ms · przerwy "+m.OutputDrops:"I/O ASIO "+delay;
-        if(requestedFrames>0 && info.Frames>requestedFrames)routeTiming+=" · mniejszy bufor ustaw w panelu sterownika";
-        string route=endpoint.Length==0 && shareRequested?(parallelMonitor?outputLabel+" + widzowie":shareLabel):outputLabel;
-        Get<Ellipse>("StateLamp").Fill=Color(shareError==null?"#F2541B":"#D3301F");
-        if(shareError!=null){Get<TextBlock>("Status").Text=shareError;return;}
-        Get<TextBlock>("Status").Text=string.Format("{0}  ·  IN {1} → {2}  ·  {3:0.#} kHz / {4} próbek  ·  {5}  ·  DSP {6:0}%  ·  Przeciążenia {7} / ASIO {8}",
-            deviceName,activeChannel+1,route,info.Rate/1000,info.Frames,routeTiming,m.Load*100,m.Overruns,m.Resyncs);
+        Say(shareError);
     }
     class OutputChoice {
         public int Pair;public string Endpoint,Name;
@@ -385,7 +378,7 @@ class App {
                 name+="  ·  "+a+" / "+b;
             choices.Add(new OutputChoice{Pair=first,Endpoint="",Name=name});
         }
-        choices.Add(new OutputChoice{Endpoint="@default",Name="Windows · Domyślne urządzenie odtwarzania"});
+        choices.Add(new OutputChoice{Endpoint="@default",Name="Windows · Default playback device"});
         int n=Native.fxEndpoints();
         for(int i=0;i<n;i++){
             var id=new StringBuilder(2048);var name=new StringBuilder(512);
@@ -402,7 +395,7 @@ class App {
         var dev=(ComboBox)dialog.FindName("Driver");var ins=(ComboBox)dialog.FindName("Input");var output=(ComboBox)dialog.FindName("Output");
         var shareOut=(ComboBox)dialog.FindName("ShareOutput");var parallel=(CheckBox)dialog.FindName("Parallel");
         var buffer=(ComboBox)dialog.FindName("Buffer");
-        buffer.ItemsSource=new[]{"16 próbek","32 próbki","64 próbki","128 próbek","Z panelu sterownika"};
+        buffer.ItemsSource=new[]{"16 samples","32 samples","64 samples","128 samples","From the driver panel"};
         buffer.SelectedIndex=Array.IndexOf(bufferSizes,requestedFrames);
         ((Button)dialog.FindName("FastMonitor")).Click+=delegate{
             var current=output.SelectedItem as OutputChoice;
@@ -417,26 +410,26 @@ class App {
         Action describeShare=()=>{
             var pick=output.SelectedItem as OutputChoice;bool auto=pick!=null&&pick.Endpoint.Length>0;
             shareOptions.Visibility=auto?Visibility.Collapsed:Visibility.Visible;
-            shareHint.Text=auto?"Wybrane wyjście Windows już udostępnia gitarę z efektami. Włącz dźwięk podczas udostępniania okna Copperline.":
-                parallel.IsChecked==true?"Podłącz słuchawki do Solo. Na potrzeby transmisji wybierz osobne urządzenie lub wirtualny kabel, aby uniknąć podwójnego odsłuchu.":
-                "Po włączeniu przełącznika usłyszysz gitarę przez wybrane wyjście Windows. Odsłuch może mieć większe opóźnienie.";
+            shareHint.Text=auto?"The selected Windows output already carries the processed guitar. Turn on audio when you share the Copperline window.":
+                parallel.IsChecked==true?"Plug your headphones into the Solo. For the stream, pick a separate device or a virtual cable so you don't hear the guitar twice.":
+                "With the switch on you hear the guitar through the selected Windows output, which may add latency.";
         };
         parallel.Checked+=delegate{describeShare();};parallel.Unchecked+=delegate{describeShare();};
         output.SelectionChanged+=delegate{var pick=output.SelectedItem as OutputChoice;
             describeShare();
-            hint.Text=pick!=null&&pick.Endpoint.Length>0?"Gitara wchodzi przez ASIO. Przetworzony sygnał trafi do wybranego urządzenia Windows. Osobne wyjście wymaga dodatkowego buforowania.":
-                "Podłącz słuchawki do Solo i wyłącz Direct Monitor, aby słyszeć efekty. Zacznij od 32 próbek. Przy trzaskach wybierz 64.";};
+            hint.Text=pick!=null&&pick.Endpoint.Length>0?"The guitar comes in through ASIO and the processed signal goes to the selected Windows device. A separate output needs extra buffering.":
+                "Plug your headphones into the Solo and turn off Direct Monitor to hear the effects. Start at 32 samples; choose 64 if you hear crackles.";};
         bool attached=false;
         Action<int,int,string> refresh=delegate(int desired,int pair,string target){
             Native.fxClose();attached=false;
-            int ix=dev.SelectedIndex,outCount=2;var channels=new List<string>{"Automatycznie (Scarlett Solo)"};
+            int ix=dev.SelectedIndex,outCount=2;var channels=new List<string>{"Automatic (Scarlett Solo)"};
             if(ix>=0)try{
                 Native.Check(Native.fxAttach(drivers[ix].Value,Handle));attached=true;Native.Info inf;Native.fxInfo(out inf);
                 outCount=Math.Min(256,inf.Outputs);
                 var names=Channels(inf);for(int j=0;j<names.Length;j++)channels.Add((j+1)+"   ·   "+names[j]);
-                note.Text=string.Format("Ustawienie panelu ASIO · {0:0.#} kHz / {1} próbek. Aktywny bufor zobaczysz po włączeniu odsłuchu.",inf.Rate/1000,inf.Frames);
+                note.Text=string.Format(System.Globalization.CultureInfo.InvariantCulture,"ASIO panel setting · {0:0.#} kHz / {1} samples.",inf.Rate/1000,inf.Frames);
             }catch(Exception ex){note.Text=ex.Message;}
-            else note.Text="Zainstaluj sterownik Focusrite USB ASIO dla swojego modelu Scarlett.";
+            else note.Text="Install the Focusrite USB ASIO driver for your Scarlett model.";
             if(channels.Count==1){channels.Add("1   ·   Input 1");channels.Add("2   ·   Input 2");}
             ins.ItemsSource=channels;ins.SelectedIndex=Math.Max(0,Math.Min(desired+1,channels.Count-1));panel.IsEnabled=attached;apply.IsEnabled=ix>=0;
             var choices=Outputs(outCount);output.ItemsSource=choices;
@@ -446,16 +439,16 @@ class App {
             shareOut.ItemsSource=destinations;shareOut.SelectedIndex=destinations.FindIndex(v=>v.Endpoint==audienceTarget);
             int chosen=choices.FindIndex(v=>v.Endpoint==target&&(target.Length>0||v.Pair==pair));
             output.SelectedIndex=chosen;
-            if(chosen<0)note.Text+="  Zapisane wyjście jest niedostępne. Wybierz inne z listy.";
+            if(chosen<0)note.Text+="  The saved output is unavailable. Choose another one from the list.";
         };
         dev.SelectedIndex=index>=0?index:drivers.Count>0?0:-1;refresh(channel,outputPair,endpoint);
         dev.SelectionChanged+=delegate{var pick=output.SelectedItem as OutputChoice;refresh(-1,0,pick==null?"":pick.Endpoint);};
         panel.Click+=delegate{Guard(()=>{int selected=ins.SelectedIndex-1;var pick=output.SelectedItem as OutputChoice;
             Native.Check(Native.fxPanel());refresh(selected,pick==null?0:pick.Pair,pick==null?"":pick.Endpoint);});};
         apply.Click+=delegate{int i=dev.SelectedIndex;var pick=output.SelectedItem as OutputChoice;
-            if(i<0||pick==null){note.Text="Wybierz dostępny sterownik i wyjście audio.";return;}
+            if(i<0||pick==null){note.Text="Choose an available driver and audio output.";return;}
             var audience=shareOut.SelectedItem as OutputChoice;
-            if(pick.Endpoint.Length==0&&audience==null){shareHint.Text="Zapisane wyjście dla widzów jest niedostępne. Wybierz inne z listy.";return;}
+            if(pick.Endpoint.Length==0&&audience==null){shareHint.Text="The saved audience output is unavailable. Choose another one from the list.";return;}
             if(audience!=null){shareEndpoint=audience.Endpoint;shareLabel=audience.Name;}
             parallelMonitor=parallel.IsChecked==true;requestedFrames=bufferSizes[buffer.SelectedIndex];shareError=null;
             clsid=drivers[i].Value;deviceName=drivers[i].Key;channel=ins.SelectedIndex-1;
