@@ -503,13 +503,14 @@ class App {
         try{dialog.ShowDialog();}finally{Native.fxClose();if(resume)Start();else Offline();}
     }
     public void Run(){Application.Current.Run(win);}
-    static void Picture(Window window,string path){
+    // scale 0 uses the screen DPI; 2 renders at 192 DPI for documentation images.
+    static void Picture(Window window,string path,double scale=0){
         window.UpdateLayout();var root=(FrameworkElement)window.Content;
         // Include content margins and the window background, excluding native chrome.
         var size=System.Windows.Media.VisualTreeHelper.GetDpi(root);var margin=root.Margin;
         double width=root.ActualWidth+margin.Left+margin.Right,height=root.ActualHeight+margin.Top+margin.Bottom;
-        var bmp=new RenderTargetBitmap((int)Math.Ceiling(width*size.DpiScaleX),(int)Math.Ceiling(height*size.DpiScaleY),
-            size.PixelsPerInchX,size.PixelsPerInchY,PixelFormats.Pbgra32);
+        double sx=scale>0?scale:size.DpiScaleX,sy=scale>0?scale:size.DpiScaleY;
+        var bmp=new RenderTargetBitmap((int)Math.Ceiling(width*sx),(int)Math.Ceiling(height*sy),96*sx,96*sy,PixelFormats.Pbgra32);
         var background=new DrawingVisual();using(var dc=background.RenderOpen()){dc.DrawRectangle(window.Background,null,new Rect(0,0,width,height));}
         bmp.Render(background);bmp.Render(root);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using(var f=File.Create(path))png.Save(f);
     }
@@ -608,6 +609,11 @@ class App {
         if(((SolidColorBrush)Application.Current.Resources["Paper"]).Color!=System.Windows.Media.Color.FromRgb(0x17,0x17,0x16))throw new Exception("Dark palette");
         VerifyLayout();Picture(win,screenshot+".dark.png");
         Press(Get<Button>("ThemeLight"));if(theme!="light"||darkTheme)throw new Exception("Light appearance button");
+        // Documentation images: Thrash Rhythm with Distortion selected, full size at 2x, both appearances.
+        SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Thrash Rhythm")));chain.SelectedIndex=1;
+        win.Width=1236;win.Height=839;win.UpdateLayout();Picture(win,screenshot+".showcase.png",2);
+        theme="dark";ApplyTheme();win.UpdateLayout();Picture(win,screenshot+".showcase-dark.png",2);
+        theme="light";ApplyTheme();
         win.Close();
     }
     [STAThread] public static int Main(string[] args){
