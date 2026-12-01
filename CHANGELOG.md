@@ -2,6 +2,10 @@
 
 Versions up to 2.2.0 were released as Copperline.
 
+## 2.5.1
+
+- **Clearer tiles:** the position number and group under each effect name share one size, weight and baseline, and are larger (11 px).
+
 ## 2.5.0
 
 - **Sea-green labels and readouts:** captions, knob names and values, tile numbers and dB levels use the accent colour.

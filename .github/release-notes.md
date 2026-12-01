@@ -6,6 +6,10 @@ A guitar effects processor for **Windows** (ASIO) and **macOS** (CoreAudio). Bot
 
 **macOS 14 or later (Apple Silicon and Intel).** Open `CrankUp-…-macOS.dmg` and drag CrankUp into Applications. The app is not notarised by Apple, so macOS blocks the first launch. When it does, open **System Settings → Privacy & Security** and click **Open Anyway**. Allow access to audio input when you first start monitoring.
 
+### What's new in 2.5.1
+
+- **Clearer tiles:** the position number and group under each effect name share one size, weight and baseline, and are larger.
+
 ### What's new in 2.5
 
 - **Sea-green labels and readouts:** captions, knob names and values, tile numbers and dB levels use the accent colour.

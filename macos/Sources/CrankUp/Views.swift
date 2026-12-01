@@ -234,11 +234,13 @@ struct ModuleTile: View {
             Spacer(minLength: 6)
             Group {
                 Text(type.name).font(.ui(13.5, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 5) {
-                    Text(String(format: "%02d", index + 1)).font(.mono(9.5, .bold)).foregroundStyle(Palette.accent)
-                    Text(type.group.uppercased()).font(.mono(9, .medium)).foregroundStyle(Palette.accent).lineLimit(1)
+                // Position and group share one size, weight and baseline.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(String(format: "%02d", index + 1))
+                    Text(type.group.uppercased()).lineLimit(1)
                 }
-                .padding(.top, 3)
+                .font(.mono(11, .semibold)).foregroundStyle(Palette.accent)
+                .padding(.top, 4)
             }
             .opacity(pedal.enabled ? 1 : 0.5)
         }

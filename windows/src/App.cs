@@ -23,8 +23,8 @@ using Path=System.IO.Path;
 [assembly: AssemblyTitle("CrankUp")]
 [assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
 [assembly: AssemblyProduct("CrankUp Guitar Effects")]
-[assembly: AssemblyVersion("2.5.0.0")]
-[assembly: AssemblyFileVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.5.1.0")]
+[assembly: AssemblyFileVersion("2.5.1.0")]
 
 namespace CrankUp {
 class App {
@@ -238,9 +238,10 @@ class App {
         tile.Children.Add(power);
         var name=Label(def.Name,13.5,"Ink");name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;name.Opacity=faded;
         Grid.SetRow(name,2);tile.Children.Add(name);
-        var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,0),Opacity=faded};
-        var number=Caps((position+1).ToString("00"),"Accent",9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
-        var group=Caps(def.Group,"Accent",9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
+        // Position and group share one size, weight and baseline.
+        var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,4,0,0),Opacity=faded};
+        var number=Caps((position+1).ToString("00"),"Accent",11);meta.Children.Add(number);
+        var group=Caps(def.Group,"Accent",11);group.Margin=new Thickness(6,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
         Grid.SetRow(meta,3);tile.Children.Add(meta);
         System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", on":", bypassed"));
         return tile;
