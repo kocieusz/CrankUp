@@ -3,7 +3,7 @@
 # Usage: macos/bundle.sh [version] [build-number]
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${1:-2.6.0}"
+VERSION="${1:-2.7.0}"
 BUILD="${2:-1}"
 DIST="$(cd .. && pwd)/dist"
 ARCHS=(--arch arm64 --arch x86_64)
@@ -15,7 +15,7 @@ APP="$DIST/CrankUp.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/CrankUp"
-cp ../shared/catalog.xml Resources/AppIcon.icns "$APP/Contents/Resources/"
+cp ../shared/catalog.xml Resources/AppIcon.icns Resources/Preset.icns "$APP/Contents/Resources/"
 sed "s/__VERSION__/$VERSION/; s/__BUILD__/$BUILD/" Resources/Info.plist > "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 # Ad-hoc signature: required for Apple Silicon. A Developer ID signature and

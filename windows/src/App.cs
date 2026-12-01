@@ -23,8 +23,8 @@ using Path=System.IO.Path;
 [assembly: AssemblyTitle("CrankUp")]
 [assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
 [assembly: AssemblyProduct("CrankUp Guitar Effects")]
-[assembly: AssemblyVersion("2.6.0.0")]
-[assembly: AssemblyFileVersion("2.6.0.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 namespace CrankUp {
 class App {
@@ -522,7 +522,34 @@ class App {
         if(onShown!=null)dialog.ContentRendered+=delegate{onShown(dialog);};
         try{dialog.ShowDialog();}finally{Native.fxClose();if(resume)Start();else Offline();}
     }
-    public void Run(){Application.Current.Run(win);}
+    // Presets opened from Explorer. While a CrankUp window is open, a second CrankUp.exe started with a file
+    // passes the path over this per-user pipe and exits, so the open window loads it and keeps the ASIO driver.
+    static readonly string Handoff="CrankUp.Open."+System.Security.Principal.WindowsIdentity.GetCurrent().User.Value+"."+System.Diagnostics.Process.GetCurrentProcess().SessionId;
+    [System.Runtime.InteropServices.DllImport("user32.dll")]static extern bool AllowSetForegroundWindow(int processId);
+    static bool Forward(string path){
+        try{using(var pipe=new System.IO.Pipes.NamedPipeClientStream(".",Handoff,System.IO.Pipes.PipeDirection.Out)){
+            pipe.Connect(300);AllowSetForegroundWindow(-1);
+            var bytes=Encoding.UTF8.GetBytes(path);pipe.Write(bytes,0,bytes.Length);return true;}}
+        catch(Exception){return false;}
+    }
+    void Listen(){
+        new System.Threading.Thread(()=>{
+            while(true){
+                try{using(var pipe=new System.IO.Pipes.NamedPipeServerStream(Handoff,System.IO.Pipes.PipeDirection.In,1)){
+                    pipe.WaitForConnection();
+                    string path;using(var reader=new StreamReader(pipe,Encoding.UTF8))path=reader.ReadToEnd();
+                    if(path.Length>0&&path.Length<4096)win.Dispatcher.BeginInvoke(new Action(()=>OpenPath(path)));
+                }}
+                // Another CrankUp window already listens; try again in case it closes.
+                catch(Exception){System.Threading.Thread.Sleep(2000);}
+            }
+        }){IsBackground=true,Name="Preset handoff"}.Start();
+    }
+    void OpenPath(string path){
+        if(win.WindowState==WindowState.Minimized)win.WindowState=WindowState.Normal;
+        win.Activate();Guard(()=>Replace(()=>Rig.Read(path)));
+    }
+    public void Run(string preset){Listen();if(preset!=null)win.ContentRendered+=delegate{OpenPath(preset);};Application.Current.Run(win);}
     // scale 0 uses the screen DPI; 2 renders at 192 DPI for documentation images.
     static void Picture(Window window,string path,double scale=0){
         window.UpdateLayout();var root=(FrameworkElement)window.Content;
@@ -652,6 +679,15 @@ class App {
         if(!aboutPopup.IsOpen||Get<TextBlock>("Description").Text!=EffectType.All[Selected.Kind].About)throw new Exception("Effect description");
         chain.SelectedIndex=0;win.UpdateLayout();if(aboutPopup.IsOpen)throw new Exception("Description stays open on another effect");
         chain.SelectedIndex=1;
+        // A preset opened from Explorer while the window is open arrives over the handoff pipe.
+        SetRig(Rig.Factory(0));Listen();System.Threading.Thread.Sleep(200);
+        string handed=Path.Combine(Path.GetTempPath(),"CrankUp handoff "+Guid.NewGuid().ToString("N")+".crankup");
+        var sample=Rig.Factory(Array.IndexOf(Rig.Names,"Thrash Rhythm"));sample.Name="Handoff Test";sample.Write(handed);
+        try{
+            if(!Forward(handed))throw new Exception("Preset handoff: nothing listens");
+            for(int i=0;i<100&&rig.Name!="Handoff Test";i++){Settle();System.Threading.Thread.Sleep(50);}
+            if(rig.Name!="Handoff Test"||rig.Pedals.Count!=sample.Pedals.Count)throw new Exception("Preset handoff");
+        }finally{File.Delete(handed);}
         // Documentation images: Thrash Rhythm with Distortion selected, full size at 2x, both appearances.
         SetRig(Rig.Factory(Array.IndexOf(Rig.Names,"Thrash Rhythm")));chain.SelectedIndex=1;
         win.Width=1236;win.Height=839;Settle();TitleFits();Picture(win,screenshot+".showcase.png",2);
@@ -661,8 +697,11 @@ class App {
     }
     [STAThread] public static int Main(string[] args){
         bool smoke=args.Length==2&&args[0]=="--ui-test";
+        // Explorer passes a preset as the only argument; a CrankUp window that is already open takes it over.
+        string preset=!smoke&&args.Length==1&&File.Exists(args[0])?Path.GetFullPath(args[0]):null;
+        if(preset!=null&&Forward(preset))return 0;
         try{var app=new Application();app.Resources=ReadView<ResourceDictionary>("Theme");
-            var ui=new App(smoke);if(smoke)ui.Smoke(args[1]);else ui.Run();return 0;}
+            var ui=new App(smoke);if(smoke)ui.Smoke(args[1]);else ui.Run(preset);return 0;}
         catch(Exception e){if(smoke)File.WriteAllText(args[1]+".log",e.ToString());else MessageBox.Show(e.Message,"CrankUp",MessageBoxButton.OK,MessageBoxImage.Error);return 1;}
     }
 }

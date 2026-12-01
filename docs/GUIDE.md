@@ -42,7 +42,7 @@ The signal flows from **IN** to **OUT** through the modules on the signal path.
 
 ## Presets and impulses
 
-**Save** writes a `.crankup` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\CrankUp`, on macOS in `~/Library/Application Support/CrankUp`.
+**Save** writes a `.crankup` preset. It is an XML file with the effect settings, master level and any embedded impulses, and it is the same on both systems. Double-click a preset in Finder or Explorer to open it in CrankUp; if CrankUp is already open, the preset loads into that window. The current chain and device choice are saved when you quit: on Windows in `%LOCALAPPDATA%\CrankUp`, on macOS in `~/Library/Application Support/CrankUp`.
 
 **Coming from Copperline.** CrankUp was called Copperline up to version 2.2. **Open** still reads `.copper` presets. On first launch CrankUp copies your last chain, audio devices and appearance from Copperline once, and leaves the old folder as it was, so you can delete it. On Windows the CrankUp installer replaces Copperline in Apps and removes its program folder and shortcuts.
 

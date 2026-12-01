@@ -19,6 +19,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key><string>CrankUp Preset</string>
+			<key>CFBundleTypeIconFile</key><string>Preset</string>
 			<key>CFBundleTypeRole</key><string>Editor</string>
 			<key>LSHandlerRank</key><string>Owner</string>
 			<key>LSItemContentTypes</key><array><string>io.github.masluny.crankup.preset</string></array>
@@ -29,6 +30,7 @@
 		<dict>
 			<key>UTTypeIdentifier</key><string>io.github.masluny.crankup.preset</string>
 			<key>UTTypeDescription</key><string>CrankUp Preset</string>
+			<key>UTTypeIconFile</key><string>Preset</string>
 			<key>UTTypeConformsTo</key><array><string>public.xml</string></array>
 			<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>crankup</string><string>copper</string></array></dict>
 		</dict>

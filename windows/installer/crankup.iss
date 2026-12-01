@@ -1,7 +1,7 @@
 ; CrankUp installer for Windows 10/11 x64 (Inno Setup 6).
-; Built by GitHub Actions: ISCC /DAppVersion=2.6.0 windows\installer\crankup.iss
+; Built by GitHub Actions: ISCC /DAppVersion=2.7.0 windows\installer\crankup.iss
 #ifndef AppVersion
-  #define AppVersion "2.6.0"
+  #define AppVersion "2.7.0"
 #endif
 
 [Setup]
@@ -31,6 +31,8 @@ WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
+; Registers .crankup presets, so Explorer refreshes their icons after setup.
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -41,10 +43,21 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "..\out\CrankUp.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\out\CrankUpDSP.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\src\Preset.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\CrankUp"; Filename: "{app}\CrankUp.exe"
 Name: "{autodesktop}\CrankUp"; Filename: "{app}\CrankUp.exe"; Tasks: desktopicon
+
+[Registry]
+; Presets: .crankup files, and .copper files from Copperline, show the preset icon and open in CrankUp.
+Root: HKA; Subkey: "Software\Classes\CrankUp.Preset"; ValueType: string; ValueName: ""; ValueData: "CrankUp Preset"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\CrankUp.Preset\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Preset.ico"
+Root: HKA; Subkey: "Software\Classes\CrankUp.Preset\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\CrankUp.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.crankup"; ValueType: string; ValueName: ""; ValueData: "CrankUp.Preset"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.crankup\OpenWithProgids"; ValueType: string; ValueName: "CrankUp.Preset"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.copper"; ValueType: string; ValueName: ""; ValueData: "CrankUp.Preset"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\.copper\OpenWithProgids"; ValueType: string; ValueName: "CrankUp.Preset"; ValueData: ""; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Run]
 Filename: "{app}\CrankUp.exe"; Description: "{cm:LaunchProgram,CrankUp}"; Flags: nowait postinstall skipifsilent

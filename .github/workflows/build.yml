@@ -25,7 +25,7 @@ jobs:
       - name: Installer
         shell: pwsh
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '2.6.0' }
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '2.7.0' }
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           & $iscc /Q "/DAppVersion=$version" windows\installer\crankup.iss
@@ -38,13 +38,20 @@ jobs:
           $dir = Join-Path $env:RUNNER_TEMP 'CrankUpInstall'
           $p = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/CURRENTUSER',"/DIR=$dir" -Wait -PassThru
           if ($p.ExitCode) { throw "Setup exited with $($p.ExitCode)" }
-          foreach ($f in 'CrankUp.exe','CrankUpDSP.dll','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Installer did not place $f" } }
+          foreach ($f in 'CrankUp.exe','CrankUpDSP.dll','Preset.ico','unins000.exe') { if (!(Test-Path (Join-Path $dir $f))) { throw "Installer did not place $f" } }
+          # Presets: .crankup and .copper open in CrankUp and show Preset.ico.
+          $classes = 'HKCU:\Software\Classes'
+          foreach ($ext in '.crankup','.copper') { if ((Get-Item "$classes\$ext").GetValue('') -ne 'CrankUp.Preset') { throw "$ext is not registered" } }
+          $open = (Get-Item "$classes\CrankUp.Preset\shell\open\command").GetValue('')
+          if ($open -ne "`"$dir\CrankUp.exe`" `"%1`"") { throw "Unexpected open command: $open" }
+          if ((Get-Item "$classes\CrankUp.Preset\DefaultIcon").GetValue('') -ne (Join-Path $dir 'Preset.ico')) { throw 'The preset icon is not registered.' }
           $ui = Start-Process (Join-Path $dir 'CrankUp.exe') -ArgumentList "--ui-test $env:RUNNER_TEMP\installed.png" -Wait -PassThru
           if ($ui.ExitCode) { Get-Content "$env:RUNNER_TEMP\installed.png.log"; throw 'The installed app failed its UI test.' }
           Start-Process (Join-Path $dir 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait | Out-Null
           for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $dir 'CrankUp.exe')); $i++) { Start-Sleep 1 }
           if (Test-Path (Join-Path $dir 'CrankUp.exe')) { throw 'Uninstall left the program behind.' }
-          Write-Host 'Installer: silent install, UI test of the installed app and uninstall passed.'
+          foreach ($key in 'CrankUp.Preset','.crankup','.copper') { if (Test-Path "$classes\$key") { throw "Uninstall left $key in the registry." } }
+          Write-Host 'Installer: silent install, preset file type, UI test of the installed app and uninstall passed.'
       - name: Upgrade from Copperline 2.2.0
         shell: pwsh
         env:
@@ -107,9 +114,14 @@ jobs:
           "$BIN/CrankUp" --snapshot ../dist/screens
       - name: Universal app and DMG
         run: |
-          VERSION=2.6.0
+          VERSION=2.7.0
           if [ "$GITHUB_REF_TYPE" = tag ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
           macos/bundle.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+          # Presets: the document type and the exported type both point at Preset.icns.
+          APP=dist/CrankUp.app/Contents
+          test -s "$APP/Resources/Preset.icns"
+          test "$(plutil -extract CFBundleDocumentTypes.0.CFBundleTypeIconFile raw "$APP/Info.plist")" = Preset
+          test "$(plutil -extract UTExportedTypeDeclarations.0.UTTypeIconFile raw "$APP/Info.plist")" = Preset
       - uses: actions/upload-artifact@v4
         if: always()
         with:

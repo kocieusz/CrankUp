@@ -131,7 +131,7 @@ The [user guide](docs/GUIDE.md) covers:
 | Funk & Filters | Quack Sixteen, Talking Lead, Low Envelope, Glass Phase |
 | Classic Tones | British Crunch, Glass Chorus, Iron Rhythm, Midnight Lead |
 
-Presets are `.crankup` XML files and open on both systems. Presets saved as `.copper` by earlier versions still open.
+Presets are `.crankup` XML files and open on both systems. They have their own icon in Finder and Explorer, and a double-click opens them in CrankUp. Presets saved as `.copper` by earlier versions still open.
 
 ## Build from source
 
@@ -144,7 +144,7 @@ Presets are `.crankup` XML files and open on both systems. Presets saved as `.co
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.6.0                        # universal app and DMG in dist/
+macos/bundle.sh 2.7.0                        # universal app and DMG in dist/
 swift run --package-path macos CrankUp    # run during development
 ```
 

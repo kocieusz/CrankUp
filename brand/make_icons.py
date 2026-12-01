@@ -3,7 +3,8 @@
     uv run --with pillow python brand/make_icons.py
 
 Needs rsvg-convert (brew install librsvg) and, for the macOS .icns, iconutil.
-Writes brand/*.svg and *.png, macos/Resources/AppIcon.icns and windows/src/CrankUp.ico.
+Writes brand/*.svg and *.png, the app icons (macos/Resources/AppIcon.icns, windows/src/CrankUp.ico)
+and the preset file icons (macos/Resources/Preset.icns, windows/src/Preset.ico).
 """
 import io
 import pathlib
@@ -59,6 +60,54 @@ def tile_icon(inset=8, radius=54, fill=0.70, weight=REGULAR):
             f'<g transform="translate({tx:.3f},{ty:.3f}) scale({s:.5f})">{mark(INK, ACCENT, weight)}</g>')
 
 
+def document_icon(small=False):
+    """The icon of a .crankup preset: a page with a folded corner, the mark and a CRANKUP label.
+    The small drawing (16 to 48 px) has a larger page, the heavier mark and no label."""
+    if small:
+        x0, x1, y0, y1, fold, radius, weight, width, cy, line = 36, 220, 8, 248, 56, 14, HEAVY, 0.84, 146, 1.6
+    else:
+        x0, x1, y0, y1, fold, radius, weight, width, cy, line = 48, 208, 20, 236, 46, 12, REGULAR, 0.74, 112, 1.2
+    page = (f"M{x0 + radius},{y0} L{x1 - fold},{y0} L{x1},{y0 + fold} L{x1},{y1 - radius} Q{x1},{y1} {x1 - radius},{y1} "
+            f"L{x0 + radius},{y1} Q{x0},{y1} {x0},{y1 - radius} L{x0},{y0 + radius} Q{x0},{y0} {x0 + radius},{y0} Z")
+    flap = f"M{x1 - fold},{y0} L{x1 - fold},{y0 + fold - 8} Q{x1 - fold},{y0 + fold} {x1 - fold + 8},{y0 + fold} L{x1},{y0 + fold} Z"
+    left, top, right, bottom = bounds(weight)
+    s = width * (x1 - x0) / (right - left)
+    tx, ty = (x0 + x1) / 2 - (left + right) / 2 * s, cy - (top + bottom) / 2 * s
+    edge = f'stroke="#000" stroke-opacity="{.28 if small else .16}" stroke-width="{line}"'
+    body = (f'<defs><linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/>'
+            f'<stop offset="1" stop-color="{"#FFFFFF" if small else "#F2F0EB"}"/></linearGradient>'
+            f'<filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>'
+            f'<path d="{page}" fill="url(#page)"/><path d="{page}" fill="none" {edge}/>')
+    if not small:
+        body += f'<path d="{flap}" fill="#000" fill-opacity=".10" filter="url(#lift)" transform="translate(-2,3)"/>'
+    body += (f'<path d="{flap}" fill="{"#E3DED4" if small else "#E8E4DB"}" {edge} stroke-linejoin="round"/>'
+             f'<g transform="translate({tx:.3f},{ty:.3f}) scale({s:.5f})">{mark(INK, ACCENT, weight)}</g>')
+    if not small:
+        body += (f'<rect x="{x0 + 20}" y="{y1 - 58}" width="{x1 - x0 - 40}" height="30" rx="15" fill="{ACCENT}"/>'
+                 f'<text x="{(x0 + x1) / 2:g}" y="{y1 - 37.5}" text-anchor="middle" font-family="Avenir Next" font-weight="700" '
+                 f'font-size="17" letter-spacing="1.6" fill="#FFFFFF">CRANKUP</text>')
+    return body
+
+
+def icns(path, drawing):
+    """A macOS .icns with every size rendered from vector; drawing(points, px) returns a 256-box SVG body."""
+    work = pathlib.Path(tempfile.mkdtemp())
+    iconset = work / "icon.iconset"
+    iconset.mkdir()
+    for points in (16, 32, 128, 256, 512):
+        for scale in (1, 2):
+            render(svg("0 0 256 256", drawing(points, points * scale)), points * scale).save(iconset / f"icon_{points}x{points}{'@2x' if scale == 2 else ''}.png")
+    subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(path)], check=True)
+    shutil.rmtree(work)
+
+
+def ico(path, drawing):
+    """A Windows .ico with one image per size, so the taskbar and Explorer never scale a bitmap."""
+    sizes = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+    images = [render(svg("0 0 256 256", drawing(px)), px) for px in sizes]
+    images[-1].save(path, format="ICO", sizes=[(px, px) for px in sizes], append_images=images[:-1])
+
+
 def svg(view, body, size=None):
     dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}"{dims}>{body}</svg>\n'
@@ -101,6 +150,8 @@ def main():
         "crankup-icon-macos.svg": macos,
         "crankup-banner.svg": banner(False),
         "crankup-banner-dark.svg": banner(True),
+        "crankup-document.svg": svg("0 0 256 256", document_icon()),
+        "crankup-document-small.svg": svg("0 0 256 256", document_icon(small=True)),
     }
     for name, text in files.items():
         (BRAND / name).write_text(text)
@@ -108,23 +159,15 @@ def main():
     render(files["crankup-banner.svg"], 2560, 640).save(BRAND / "crankup-banner.png", optimize=True)
     render(files["crankup-banner-dark.svg"], 2560, 640).save(BRAND / "crankup-banner-dark.png", optimize=True)
 
-    # macOS: every size rendered from vector, up to 32 px from the heavier drawing.
-    work = pathlib.Path(tempfile.mkdtemp())
-    iconset = work / "AppIcon.iconset"
-    iconset.mkdir()
-    for points in (16, 32, 128, 256, 512):
-        for scale in (1, 2):
-            px = points * scale
-            source = svg("0 0 1024 1024", f'<g transform="translate(72.533,72.533) scale(3.43333)">{tile_icon(weight=HEAVY) if px <= 32 else tile_icon()}</g>')
-            render(source, px).save(iconset / f"icon_{points}x{points}{'@2x' if scale == 2 else ''}.png")
-    subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(ROOT / "macos/Resources/AppIcon.icns")], check=True)
-    shutil.rmtree(work)
+    # macOS: the 256 design on Apple's 824-point tile; up to 32 points from the heavier drawing.
+    apple = lambda body: f'<g transform="translate(18.13325,18.13325) scale(.8583325)">{body}</g>'
+    icns(ROOT / "macos/Resources/AppIcon.icns", lambda points, px: apple(tile_icon(weight=HEAVY) if px <= 32 else tile_icon()))
+    ico(ROOT / "windows/src/CrankUp.ico", lambda px: tile_icon(inset=4, radius=52, fill=0.74, weight=HEAVY) if px <= 32 else tile_icon())
 
-    # Windows: one image per size so the taskbar and Explorer never scale a bitmap.
-    sizes = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
-    images = [render(small if px <= 32 else icon, px) for px in sizes]
-    images[-1].save(ROOT / "windows/src/CrankUp.ico", format="ICO", sizes=[(px, px) for px in sizes], append_images=images[:-1])
-    print("Wrote", ", ".join(files), "+ PNGs, AppIcon.icns and CrankUp.ico")
+    # Preset files: the label needs about 64 pixels to read, so smaller sizes use the plain page.
+    icns(ROOT / "macos/Resources/Preset.icns", lambda points, px: document_icon(small=points <= 32))
+    ico(ROOT / "windows/src/Preset.ico", lambda px: document_icon(small=px <= 48))
+    print("Wrote", ", ".join(files), "+ PNGs, AppIcon.icns, CrankUp.ico, Preset.icns and Preset.ico")
 
 
 if __name__ == "__main__":

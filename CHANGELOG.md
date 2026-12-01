@@ -2,6 +2,11 @@
 
 Versions up to 2.2.0 were released as Copperline.
 
+## 2.7.0
+
+- **Preset icon:** `.crankup` files, and `.copper` files from Copperline, show a page with the CrankUp logo and a CRANKUP label in Finder and Explorer. Sizes up to 32 points on macOS and 48 px on Windows use a simpler page without the label.
+- **Double-click to open (Windows):** the installer registers presets with CrankUp. A preset opened while CrankUp is running loads into the open window instead of starting a second copy, so the ASIO driver stays with one app. On macOS presets already opened this way.
+
 ## 2.6.0
 
 - **New logo:** a guitar cable that draws the C and ends in a jack plug with a sea-green tip. It is on the app icon, the title bar in both apps and the banner. Icons up to 32 px use a thicker cable and a solid tip so they stay readable in the taskbar and Finder lists.
