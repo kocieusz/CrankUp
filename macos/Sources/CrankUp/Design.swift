@@ -47,11 +47,12 @@ extension Font {
 }
 
 /// Small monospaced uppercase label used across the interface.
+/// Labels and readouts are sea green across the interface.
 struct Caps: View {
     let text: String
-    var color = Palette.ink3
-    var size: CGFloat = 10.5
-    init(_ text: String, color: Color = Palette.ink3, size: CGFloat = 10.5) { self.text = text; self.color = color; self.size = size }
+    var color = Palette.accent
+    var size: CGFloat = 14
+    init(_ text: String, color: Color = Palette.accent, size: CGFloat = 14) { self.text = text; self.color = color; self.size = size }
     var body: some View { Text(text.uppercased()).font(.mono(size, .semibold)).tracking(0.9).foregroundStyle(color) }
 }
 
@@ -192,7 +193,7 @@ struct Knob: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            Text(dial.name.uppercased()).font(.mono(10, .semibold)).tracking(0.8).foregroundStyle(Palette.ink2)
+            Text(dial.name.uppercased()).font(.mono(10, .semibold)).tracking(0.8).foregroundStyle(Palette.accent)
                 .multilineTextAlignment(.center).lineLimit(2).frame(height: 26, alignment: .bottom)
             Canvas { ctx, size in Knob.draw(ctx, size: size, fraction: dial.normal(value), focused: focused) }
                 .frame(width: 86, height: 86)
@@ -213,8 +214,8 @@ struct Knob: View {
                 .accessibilityAdjustableAction { $0 == .increment ? set(value + dial.step) : set(value - dial.step) }
                 .help("Drag up or down. Shift: fine. Double-click: default value.")
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(dial.number(value)).font(.mono(16, .semibold)).foregroundStyle(Palette.ink)
-                Text(dial.unit).font(.mono(10.5, .medium)).foregroundStyle(Palette.ink3)
+                Text(dial.number(value)).font(.mono(16, .semibold)).foregroundStyle(Palette.accent)
+                Text(dial.unit).font(.mono(10.5, .medium)).foregroundStyle(Palette.accent)
             }
             .lineLimit(1).fixedSize()
         }
@@ -255,7 +256,7 @@ struct Meter: View {
                 Caps(label)
                 Spacer()
                 Text(db <= -60 ? "−∞ dB" : String(format: "%.1f dB", db).replacingOccurrences(of: "-", with: "−"))
-                    .font(.mono(10.5)).foregroundStyle(Palette.ink2)
+                    .font(.mono(10.5)).foregroundStyle(Palette.accent)
             }
             Canvas { ctx, size in
                 let count = 32, gap: CGFloat = 2
@@ -327,6 +328,7 @@ struct Switch: View {
 /// A small "i" that shows a description in a popover.
 struct InfoButton: View {
     let text: String
+    var help = "About this effect"
     @State private var shown = false
     @State private var hover = false
     var body: some View {
@@ -340,8 +342,8 @@ struct InfoButton: View {
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .help("About this effect")
-        .accessibilityLabel("About this effect")
+        .help(help)
+        .accessibilityLabel(help)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
             Text(text).font(.ui(12.5)).foregroundStyle(Palette.ink).lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)

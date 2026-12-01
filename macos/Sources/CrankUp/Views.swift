@@ -235,8 +235,8 @@ struct ModuleTile: View {
             Group {
                 Text(type.name).font(.ui(13.5, .semibold)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 5) {
-                    Text(String(format: "%02d", index + 1)).font(.mono(9.5, .bold)).foregroundStyle(Palette.ink2)
-                    Text(type.group.uppercased()).font(.mono(9, .medium)).foregroundStyle(Palette.ink3).lineLimit(1)
+                    Text(String(format: "%02d", index + 1)).font(.mono(9.5, .bold)).foregroundStyle(Palette.accent)
+                    Text(type.group.uppercased()).font(.mono(9, .medium)).foregroundStyle(Palette.accent).lineLimit(1)
                 }
                 .padding(.top, 3)
             }
@@ -358,7 +358,7 @@ struct BottomBar: View {
                     Caps("Master")
                     Spacer()
                     Text(String(format: "%.1f dB", studio.rig.master).replacingOccurrences(of: "-", with: "−"))
-                        .font(.mono(10.5)).foregroundStyle(Palette.ink2)
+                        .font(.mono(10.5)).foregroundStyle(Palette.accent)
                 }
                 Fader(value: studio.rig.master, range: -60...6) { studio.setMaster($0) }
             }

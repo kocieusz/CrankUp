@@ -82,7 +82,7 @@ struct PresetBrowser: View {
                             HStack {
                                 Text(catalog.banks[b]).font(.ui(13, b == bank ? .semibold : .regular))
                                 Spacer()
-                                Text("\(catalog.tones(in: catalog.banks[b]).count)").font(.mono(10.5)).foregroundStyle(Palette.ink3)
+                                Text("\(catalog.tones(in: catalog.banks[b]).count)").font(.mono(10.5)).foregroundStyle(Palette.accent)
                             }
                             .padding(.horizontal, 12).frame(height: 32)
                             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(b == bank ? Palette.raised : .clear))
@@ -185,9 +185,10 @@ struct SettingsSheet: View {
                     }
                 }
                 section("Buffer") {
-                    Chips(options: Audio.bufferSizes.map { "\($0)" }, selected: Audio.bufferSizes.firstIndex(of: choice.frames) ?? 1) { choice.frames = Audio.bufferSizes[$0] }
-                    Text(advice(input: input, output: output)).font(.ui(12)).foregroundStyle(Palette.ink2).lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+                    HStack(spacing: 10) {
+                        Chips(options: Audio.bufferSizes.map { "\($0)" }, selected: Audio.bufferSizes.firstIndex(of: choice.frames) ?? 1) { choice.frames = Audio.bufferSizes[$0] }
+                        InfoButton(text: advice(input: input, output: output), help: "Latency tips")
+                    }
                 }
             }
             .padding(.horizontal, 28).padding(.bottom, 16)
@@ -210,7 +211,7 @@ struct SettingsSheet: View {
             Text(d.name).font(.ui(13, .medium)).lineLimit(1)
             Spacer()
             Text(String(format: "%d %@%@ · %.1f kHz", count, noun, count == 1 ? "" : "s", d.rate / 1000))
-                .font(.mono(10.5)).foregroundStyle(Palette.ink3)
+                .font(.mono(10.5)).foregroundStyle(Palette.accent)
         }
     }
     private func advice(input: AudioDevice?, output: AudioDevice?) -> String {
@@ -244,7 +245,7 @@ struct EffectPicker: View {
                         Swatch(type: type, size: 22)
                         Text(type.name).font(.ui(13, .medium))
                         Spacer(minLength: 24)
-                        Text(type.group.uppercased()).font(.mono(9.5)).foregroundStyle(Palette.ink3)
+                        Text(type.group.uppercased()).font(.mono(9.5)).foregroundStyle(Palette.accent)
                     }
                     .padding(.horizontal, 10).frame(height: 32).contentShape(Rectangle())
                 }

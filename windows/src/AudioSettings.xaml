@@ -18,13 +18,19 @@
    <TextBlock Text="ASIO X64 DRIVER" Style="{StaticResource Caption}"/><ComboBox Name="Driver" Margin="0,8,0,18" AutomationProperties.Name="ASIO x64 driver"/>
    <TextBlock Text="GUITAR INPUT" Style="{StaticResource Caption}"/><ComboBox Name="Input" Margin="0,8,0,18" AutomationProperties.Name="Guitar input"/>
    <TextBlock Text="AUDIO OUTPUT" Style="{StaticResource Caption}"/><ComboBox Name="Output" Margin="0,8,0,18" AutomationProperties.Name="Audio output"/>
-   <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Grid Name="BufferRow"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel><TextBlock Text="ASIO BUFFER" Style="{StaticResource Caption}"/><ComboBox Name="Buffer" Margin="0,8,0,0" AutomationProperties.Name="ASIO buffer"/></StackPanel>
     <Button Grid.Column="1" Name="FastMonitor" Content="Fast ASIO Monitoring" VerticalAlignment="Bottom" Margin="10,0,0,2" ToolTip="Headphones on the interface, a 32-sample buffer and a separate copy for your audience"/>
+    <!-- The routing tip opens from this info button. -->
+    <Button Grid.Column="2" Name="RouteInfo" Style="{StaticResource Info}" VerticalAlignment="Bottom" Margin="10,0,0,8" ToolTip="Latency tips" AutomationProperties.Name="Latency tips"/>
+    <Popup Name="RoutePopup" PlacementTarget="{Binding ElementName=RouteInfo}" Placement="Bottom" HorizontalOffset="-286" VerticalOffset="0" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+     <Border Width="300" Margin="12" Padding="16,14" CornerRadius="12" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+      <Border.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity=".18"/></Border.Effect>
+      <TextBlock Name="RouteHint" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5"/></Border>
+    </Popup>
    </Grid>
    <Border Margin="0,18,0,0" Padding="14,10" CornerRadius="10" Background="{DynamicResource AccentSoft}">
     <TextBlock Name="Info" Foreground="{DynamicResource Ink}" TextWrapping="Wrap" LineHeight="19" FontSize="12.5"/></Border>
-   <TextBlock Name="RouteHint" Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" Margin="0,12,0,0" LineHeight="19" FontSize="12.5"/>
    <Border Margin="0,22,0,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,18,0,0"><StackPanel>
     <TextBlock Text="Stream Audio" FontSize="17" FontWeight="SemiBold"/>
     <TextBlock Name="ShareHint" Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19" FontSize="12.5"/>

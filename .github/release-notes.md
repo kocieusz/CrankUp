@@ -6,12 +6,12 @@ A guitar effects processor for **Windows** (ASIO) and **macOS** (CoreAudio). Bot
 
 **macOS 14 or later (Apple Silicon and Intel).** Open `CrankUp-…-macOS.dmg` and drag CrankUp into Applications. The app is not notarised by Apple, so macOS blocks the first launch. When it does, open **System Settings → Privacy & Security** and click **Open Anyway**. Allow access to audio input when you first start monitoring.
 
-### What's new in 2.4
+### What's new in 2.5
 
-- **New app icon** with a white background in the Dock and the Windows taskbar, drawn separately for every size so it stays sharp.
-- **Bolder logo:** the line of the C is thicker everywhere.
-- **Settings** replaces Audio Settings and also holds the appearance: System, Light or Dark. On macOS it is in the app menu as **Settings…** (⌘,).
-- **Effect descriptions** open from an **ⓘ** button next to the effect name.
-- **New on/off switch** with a light knob that stays visible in dark mode.
+- **Sea-green labels and readouts:** captions, knob names and values, tile numbers and dB levels use the accent colour.
+- **Larger caps labels:** 14 px instead of 10.5 px.
+- **Tidier Settings:** the latency and routing tip opens from an **ⓘ** button next to the buffer sizes.
+
+Still in 2.5: the white app icon, Settings with System, Light and Dark, effect descriptions behind **ⓘ**, and 17 zero-latency effects.
 
 Coming from Copperline (2.2 or earlier)? The Windows installer replaces it, and on first launch CrankUp brings over your last chain, audio devices and appearance. Older `.copper` presets still open.

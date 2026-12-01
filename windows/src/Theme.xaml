@@ -11,10 +11,10 @@
 
  <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/></Style>
  <Style x:Key="Caption" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-  <Setter Property="FontFamily" Value="{StaticResource Mono}"/><Setter Property="FontSize" Value="10.5"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Ink3}"/>
+  <Setter Property="FontFamily" Value="{StaticResource Mono}"/><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/>
  </Style>
  <Style x:Key="Readout" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-  <Setter Property="FontFamily" Value="{StaticResource Mono}"/><Setter Property="FontSize" Value="10.5"/><Setter Property="Foreground" Value="{DynamicResource Ink2}"/><Setter Property="HorizontalAlignment" Value="Right"/>
+  <Setter Property="FontFamily" Value="{StaticResource Mono}"/><Setter Property="FontSize" Value="10.5"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="HorizontalAlignment" Value="Right"/>
  </Style>
  <Style x:Key="Card" TargetType="Border">
   <Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="18"/>

@@ -2,6 +2,12 @@
 
 Versions up to 2.2.0 were released as Copperline.
 
+## 2.5.0
+
+- **Sea-green labels and readouts:** captions, knob names and values, tile numbers and dB levels use the accent colour.
+- **Larger caps labels:** 14 px instead of 10.5 px.
+- **Tidier Settings:** the latency and routing tip opens from an **ⓘ** button next to the buffer sizes.
+
 ## 2.4.0
 
 - **New app icon** with a white background in the Dock and the Windows taskbar. Every size is drawn on its own, so small icons stay sharp.

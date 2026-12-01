@@ -23,8 +23,8 @@ using Path=System.IO.Path;
 [assembly: AssemblyTitle("CrankUp")]
 [assembly: AssemblyDescription("Guitar effects processor for Windows x64 (ASIO)")]
 [assembly: AssemblyProduct("CrankUp Guitar Effects")]
-[assembly: AssemblyVersion("2.4.0.0")]
-[assembly: AssemblyFileVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace CrankUp {
 class App {
@@ -51,7 +51,8 @@ class App {
         return new Border{Width=size,Height=size,CornerRadius=new CornerRadius(size*.27),Background=Color(def.Color),Child=glyph,ToolTip=def.Name};
     }
     // Text in a theme colour: the key is a colour token, so it follows light and dark mode.
-    static TextBlock Caps(string s,string key,double size=10.5){
+    // Labels and readouts use the accent; caps labels are 14 px unless a size is given.
+    static TextBlock Caps(string s,string key,double size=14){
         var t=new TextBlock{Text=s.ToUpperInvariant(),FontFamily=Mono,FontSize=size,FontWeight=FontWeights.SemiBold,VerticalAlignment=VerticalAlignment.Center};
         t.SetResourceReference(TextBlock.ForegroundProperty,key);return t;
     }
@@ -97,6 +98,12 @@ class App {
         }
         foreach(Window w in Application.Current.Windows){PaintChrome(w);MarkTheme(w);}
         foreach(var cell in Get<UniformGrid>("Dials").Children.OfType<StackPanel>())foreach(var knob in cell.Children.OfType<DialControl>())knob.InvalidateVisual();
+    }
+    // An info button opens its popup; while it shows, the button ignores clicks so the click that closes it does not reopen it.
+    static void InfoPopup(Button button,Popup popup){
+        button.Click+=delegate{popup.IsOpen=true;};
+        popup.Opened+=delegate{button.IsHitTestVisible=false;button.Tag="open";};
+        popup.Closed+=delegate{button.IsHitTestVisible=true;button.Tag=null;};
     }
     // Highlights the current appearance on the System / Light / Dark buttons of a window that has them (Settings).
     void MarkTheme(Window w){
@@ -155,10 +162,7 @@ class App {
         if(testing)theme="light";
         // The description opens from the info button. While it shows, the button ignores clicks so the
         // click that closes the popup does not reopen it.
-        var about=Get<Button>("About");var aboutPopup=Get<Popup>("AboutPopup");
-        about.Click+=delegate{aboutPopup.IsOpen=true;};
-        aboutPopup.Opened+=delegate{about.IsHitTestVisible=false;about.Tag="open";};
-        aboutPopup.Closed+=delegate{about.IsHitTestVisible=true;about.Tag=null;};
+        InfoPopup(Get<Button>("About"),Get<Popup>("AboutPopup"));
         UserPreferenceChangedEventHandler follow=(s,e)=>{if(theme=="system")win.Dispatcher.BeginInvoke(new Action(ApplyTheme));};
         SystemEvents.UserPreferenceChanged+=follow;win.Closed+=delegate{SystemEvents.UserPreferenceChanged-=follow;};
         ApplyTheme();
@@ -235,8 +239,8 @@ class App {
         var name=Label(def.Name,13.5,"Ink");name.FontWeight=FontWeights.SemiBold;name.TextWrapping=TextWrapping.Wrap;name.MaxHeight=38;name.Opacity=faded;
         Grid.SetRow(name,2);tile.Children.Add(name);
         var meta=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,3,0,0),Opacity=faded};
-        var number=Caps((position+1).ToString("00"),"Ink2",9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
-        var group=Caps(def.Group,"Ink3",9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
+        var number=Caps((position+1).ToString("00"),"Accent",9.5);number.FontWeight=FontWeights.Bold;meta.Children.Add(number);
+        var group=Caps(def.Group,"Accent",9);group.Margin=new Thickness(5,0,0,0);group.TextTrimming=TextTrimming.CharacterEllipsis;meta.Children.Add(group);
         Grid.SetRow(meta,3);tile.Children.Add(meta);
         System.Windows.Automation.AutomationProperties.SetName(tile,(position+1)+". "+def.Name+(p.Enabled?", on":", bypassed"));
         return tile;
@@ -262,7 +266,7 @@ class App {
         var details=new Expander{Header="FINE CONTROL",Content=fine,Style=(Style)win.FindResource("FineControls")};
         box.Children.Add(details);
         if(p.Kind==4){
-            var heading=Caps("Impulse response","Ink3");heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
+            var heading=Caps("Impulse response","Accent");heading.Margin=new Thickness(0,16,0,0);box.Children.Add(heading);
             var ir=Label(p.IR==null?"Built-in 4×12 cabinet":p.IR.Name,12.5,"Ink");ir.FontWeight=FontWeights.Medium;ir.TextWrapping=TextWrapping.Wrap;ir.Margin=new Thickness(0,6,0,0);box.Children.Add(ir);
             var actions=new WrapPanel{Margin=new Thickness(0,8,0,0)};
             var load=new Button{Content="Load IR WAV…",MinHeight=30,Padding=new Thickness(12,0,12,0),FontSize=12};load.Click+=delegate{Guard(()=>LoadIR(p));};actions.Children.Add(load);
@@ -274,11 +278,11 @@ class App {
     void AddParameter(Pedal pedal,int index,UniformGrid knobs,StackPanel fine){
         var d=EffectType.All[pedal.Kind].Dials[index];
         var cell=new StackPanel{Margin=new Thickness(6,0,6,0),Width=108};
-        var name=Caps(d.Name,"Ink2",10);
+        var name=Caps(d.Name,"Accent",10);
         name.Height=28;name.LineHeight=13;name.TextWrapping=TextWrapping.Wrap;name.TextAlignment=TextAlignment.Center;name.VerticalAlignment=VerticalAlignment.Bottom;name.ToolTip=d.Name;
-        var number=new System.Windows.Documents.Run(d.Number(pedal.Values[index])){FontSize=16,FontWeight=FontWeights.SemiBold};number.SetResourceReference(TextElement.ForegroundProperty,"Ink");
+        var number=new System.Windows.Documents.Run(d.Number(pedal.Values[index])){FontSize=16,FontWeight=FontWeights.SemiBold};number.SetResourceReference(TextElement.ForegroundProperty,"Accent");
         var readout=new TextBlock{FontFamily=Mono,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(0,8,0,0)};
-        var unit=new System.Windows.Documents.Run(" "+d.Unit){FontSize=10.5};unit.SetResourceReference(TextElement.ForegroundProperty,"Ink3");
+        var unit=new System.Windows.Documents.Run(" "+d.Unit){FontSize=10.5};unit.SetResourceReference(TextElement.ForegroundProperty,"Accent");
         readout.Inlines.Add(number);readout.Inlines.Add(unit);
         var slider=new Slider{Minimum=d.Log?0:d.Min,Maximum=d.Log?1:d.Max,SmallChange=d.Log?.008:d.Step,LargeChange=d.Log?.08:d.Step*10};
         Func<double,double> toSlider=v=>d.Log?Math.Log(v/d.Min)/Math.Log(d.Max/d.Min):v;
@@ -308,7 +312,7 @@ class App {
         foreach(int i in EffectType.MenuOrder){
             int k=i;var def=EffectType.All[k];
             var header=new DockPanel{MinWidth=260};
-            var group=Caps(def.Group,"Ink3",9.5);group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
+            var group=Caps(def.Group,"Accent",9.5);group.Margin=new Thickness(24,0,0,0);DockPanel.SetDock(group,Dock.Right);header.Children.Add(group);
             var swatch=Swatch(def,22);swatch.Margin=new Thickness(0,0,10,0);swatch.ToolTip=null;header.Children.Add(swatch);
             var title=Label(def.Name,13,"Ink");title.FontWeight=FontWeights.Medium;header.Children.Add(title);
             var m=new MenuItem{Header=header};System.Windows.Automation.AutomationProperties.SetName(m,def.Name);
@@ -452,6 +456,7 @@ class App {
         foreach(var mode in new[]{"System","Light","Dark"}){string m=mode.ToLowerInvariant();
             ((Button)dialog.FindName("Theme"+mode)).Click+=delegate{theme=m;ApplyTheme();};}
         MarkTheme(dialog);
+        InfoPopup((Button)dialog.FindName("RouteInfo"),(Popup)dialog.FindName("RoutePopup"));
         var dev=(ComboBox)dialog.FindName("Driver");var ins=(ComboBox)dialog.FindName("Input");var output=(ComboBox)dialog.FindName("Output");
         var shareOut=(ComboBox)dialog.FindName("ShareOutput");var parallel=(CheckBox)dialog.FindName("Parallel");
         var buffer=(ComboBox)dialog.FindName("Buffer");
@@ -611,6 +616,9 @@ class App {
                parallel.IsChecked!=true||inputs.SelectedIndex!=savedInput||shareOptions.Visibility!=Visibility.Visible)
                 throw new Exception("Fast monitoring shortcut");
             outputs.SelectedIndex=1;if(inputs.Items.Count>=3)inputs.SelectedIndex=2;
+            var routePopup=(Popup)dialog.FindName("RoutePopup");Press((Button)dialog.FindName("RouteInfo"));
+            if(!routePopup.IsOpen||string.IsNullOrEmpty(((TextBlock)dialog.FindName("RouteHint")).Text))throw new Exception("Routing tip");
+            routePopup.IsOpen=false;
             Press((Button)dialog.FindName("ThemeDark"));
             if(theme!="dark"||!darkTheme||!ReferenceEquals(((Button)dialog.FindName("ThemeDark")).Background,Application.Current.Resources["Well"]))throw new Exception("Dark appearance button");
             dialog.UpdateLayout();Picture(dialog,screenshot+".settings-dark.png");
