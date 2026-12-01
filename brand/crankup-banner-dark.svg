@@ -6,7 +6,7 @@
  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
  <rect x=".75" y=".75" width="1278.5" height="318.5" rx="27.25" fill="none" stroke="#34332F" stroke-width="1.5"/>
  <g stroke="url(#str)"><line x1="0" y1="92" x2="1280" y2="92" stroke-width="1.2"/><line x1="0" y1="120" x2="1280" y2="120" stroke-width="1.4"/><line x1="0" y1="148" x2="1280" y2="148" stroke-width="1.8"/><line x1="0" y1="176" x2="1280" y2="176" stroke-width="2"/><line x1="0" y1="204" x2="1280" y2="204" stroke-width="2.4"/><line x1="0" y1="232" x2="1280" y2="232" stroke-width="2.8"/></g>
- <g transform="translate(70,70) scale(0.82)"><path d="M157.5,88.1 A62,62 0 1 0 110,190 L166,190" fill="none" stroke="#ECE8E0" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/><circle cx="202" cy="190" r="17" fill="#3DBDB3"/></g>
- <text x="282" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="#ECE8E0" letter-spacing="-1">CrankUp</text>
- <text x="286" y="238" font-family="Avenir Next" font-weight="500" font-size="30" fill="#A39E94" letter-spacing="1">Guitar effects for Windows and macOS</text>
+ <g transform="translate(95.2,114.2) scale(0.78)"><path d="M117.9,30.5 A62,62 0 1 0 78,140 L110,140" fill="none" stroke="#ECE8E0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><rect x="106" y="112.4" width="55.2" height="55.2" rx="8.4" fill="#ECE8E0"/><rect x="158.8" y="120.8" width="12" height="38.4" rx="2.4" fill="#ECE8E0"/><rect x="169.6" y="129.2" width="43.2" height="21.6" fill="#3DBDB3"/><rect x="211.6" y="129.2" width="7.2" height="21.6" fill="#ECE8E0"/><path d="M217.6,129.2 L228.4,129.2 Q240.4,129.2 244,140 Q240.4,150.8 228.4,150.8 L217.6,150.8 Z" fill="#3DBDB3"/></g>
+ <text x="318" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="#ECE8E0" letter-spacing="-1">CrankUp</text>
+ <text x="322" y="238" font-family="Avenir Next" font-weight="500" font-size="30" fill="#A39E94" letter-spacing="1">Guitar effects for Windows and macOS</text>
 </svg>

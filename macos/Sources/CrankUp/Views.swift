@@ -32,7 +32,7 @@ struct TopBar: View {
     @Environment(Studio.self) private var studio
     var body: some View {
         HStack(spacing: 10) {
-            LogoMark().frame(width: 24, height: 21)
+            LogoMark().frame(width: 28, height: 19)
             Text("CrankUp").font(.ui(17, .semibold)).tracking(-0.2)
             Spacer()
             Button { studio.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }

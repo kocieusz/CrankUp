@@ -2,6 +2,10 @@
 
 Versions up to 2.2.0 were released as Copperline.
 
+## 2.6.0
+
+- **New logo:** a guitar cable that draws the C and ends in a jack plug with a sea-green tip. It is on the app icon, the title bar in both apps and the banner. Icons up to 32 px use a thicker cable and a solid tip so they stay readable in the taskbar and Finder lists.
+
 ## 2.5.1
 
 - **Clearer tiles:** the position number and group under each effect name share one size, weight and baseline, and are larger (11 px).

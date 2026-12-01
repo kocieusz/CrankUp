@@ -160,22 +160,34 @@ struct Swatch: View {
     }
 }
 
-/// The CrankUp mark: one line that draws a C and runs out to a signal dot.
+/// The CrankUp mark: a guitar cable that draws a C and ends in a jack plug with a sea-green tip.
 struct LogoMark: View {
     var ink = Palette.ink
     var body: some View {
         Canvas { ctx, size in
-            // Drawn in the 200 x 176 box of brand/crankup-mark.svg (origin 30, 40).
-            let s = min(size.width / 200, size.height / 176)
-            ctx.translateBy(x: (size.width - 200 * s) / 2 - 30 * s, y: (size.height - 176 * s) / 2 - 40 * s)
+            // Drawn in the 245 x 169 box of brand/crankup-mark.svg.
+            let s = min(size.width / 245, size.height / 169)
+            ctx.translateBy(x: (size.width - 245 * s) / 2, y: (size.height - 169 * s) / 2)
             ctx.scaleBy(x: s, y: s)
-            var line = Path()
-            let center = CGPoint(x: 110, y: 128), r = 62.0, from = -40.0 * Double.pi / 180
-            line.move(to: CGPoint(x: center.x + r * cos(from), y: center.y + r * sin(from)))
-            line.addArc(center: center, radius: r, startAngle: .radians(from), endAngle: .radians(Double.pi / 2), clockwise: true)
-            line.addLine(to: CGPoint(x: 166, y: 190))
-            ctx.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 28, lineCap: .round, lineJoin: .round))
-            ctx.fill(Path(ellipseIn: CGRect(x: 185, y: 173, width: 34, height: 34)), with: .color(Palette.accent))
+            var cable = Path()
+            let center = CGPoint(x: 78, y: 78), r = 62.0, from = -50.0 * Double.pi / 180
+            cable.move(to: CGPoint(x: center.x + r * cos(from), y: center.y + r * sin(from)))
+            cable.addArc(center: center, radius: r, startAngle: .radians(from), endAngle: .radians(Double.pi / 2), clockwise: true)
+            cable.addLine(to: CGPoint(x: 110, y: 140))
+            ctx.stroke(cable, with: .color(ink), style: StrokeStyle(lineWidth: 30, lineCap: .round, lineJoin: .round))
+            // The plug: grip, collar, sleeve, insulating ring and tip.
+            ctx.fill(Path(roundedRect: CGRect(x: 106, y: 112.4, width: 55.2, height: 55.2), cornerRadius: 8.4), with: .color(ink))
+            ctx.fill(Path(roundedRect: CGRect(x: 158.8, y: 120.8, width: 12, height: 38.4), cornerRadius: 2.4), with: .color(ink))
+            ctx.fill(Path(CGRect(x: 169.6, y: 129.2, width: 43.2, height: 21.6)), with: .color(Palette.accent))
+            ctx.fill(Path(CGRect(x: 211.6, y: 129.2, width: 7.2, height: 21.6)), with: .color(ink))
+            var tip = Path()
+            tip.move(to: CGPoint(x: 217.6, y: 129.2))
+            tip.addLine(to: CGPoint(x: 228.4, y: 129.2))
+            tip.addQuadCurve(to: CGPoint(x: 244, y: 140), control: CGPoint(x: 240.4, y: 129.2))
+            tip.addQuadCurve(to: CGPoint(x: 228.4, y: 150.8), control: CGPoint(x: 240.4, y: 150.8))
+            tip.addLine(to: CGPoint(x: 217.6, y: 150.8))
+            tip.closeSubpath()
+            ctx.fill(tip, with: .color(Palette.accent))
         }
     }
 }

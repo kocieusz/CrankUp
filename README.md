@@ -144,7 +144,7 @@ Presets are `.crankup` XML files and open on both systems. Presets saved as `.co
 **macOS** needs Xcode 16 or later:
 
 ```bash
-macos/bundle.sh 2.5.1                        # universal app and DMG in dist/
+macos/bundle.sh 2.6.0                        # universal app and DMG in dist/
 swift run --package-path macos CrankUp    # run during development
 ```
 

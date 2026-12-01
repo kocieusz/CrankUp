@@ -7,10 +7,14 @@
   <Border Height="54" Padding="28,0" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-     <!-- The mark: one line that draws a C and runs out to a signal dot (brand/crankup-mark.svg). -->
-     <Viewbox Height="21" Stretch="Uniform"><Canvas Width="200" Height="176">
-      <Path Data="M127.5,48.1 A62,62 0 1 0 80,150 L136,150" Stroke="{DynamicResource Ink}" StrokeThickness="28" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-      <Ellipse Canvas.Left="155" Canvas.Top="133" Width="34" Height="34" Fill="{DynamicResource Accent}"/></Canvas></Viewbox>
+     <!-- The mark: a guitar cable that draws a C and ends in a jack plug (brand/crankup-mark.svg). -->
+     <Viewbox Height="19" Stretch="Uniform"><Canvas Width="245" Height="169">
+      <Path Data="M117.9,30.5 A62,62 0 1 0 78,140 L110,140" Stroke="{DynamicResource Ink}" StrokeThickness="30" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+      <Rectangle Canvas.Left="106" Canvas.Top="112.4" Width="55.2" Height="55.2" RadiusX="8.4" RadiusY="8.4" Fill="{DynamicResource Ink}"/>
+      <Rectangle Canvas.Left="158.8" Canvas.Top="120.8" Width="12" Height="38.4" RadiusX="2.4" RadiusY="2.4" Fill="{DynamicResource Ink}"/>
+      <Rectangle Canvas.Left="169.6" Canvas.Top="129.2" Width="43.2" Height="21.6" Fill="{DynamicResource Accent}"/>
+      <Rectangle Canvas.Left="211.6" Canvas.Top="129.2" Width="7.2" Height="21.6" Fill="{DynamicResource Ink}"/>
+      <Path Data="M217.6,129.2 L228.4,129.2 Q240.4,129.2 244,140 Q240.4,150.8 228.4,150.8 L217.6,150.8 Z" Fill="{DynamicResource Accent}"/></Canvas></Viewbox>
      <TextBlock Text="CrankUp" FontSize="17" FontWeight="SemiBold" Margin="10,0,0,1"/>
     </StackPanel>
     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

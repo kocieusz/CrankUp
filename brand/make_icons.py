@@ -17,25 +17,40 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 BRAND = ROOT / "brand"
 INK, PAPER, ACCENT, ACCENT_DARK = "#1C1B19", "#ECE8E0", "#0C7F79", "#3DBDB3"
 
-# The mark: one line that draws a C and runs out to a signal dot, in a 200 x 176 box at (30, 40).
-# The visual bounds of the regular weight are x 34..219, y 52..207.
-ARC = "M157.5,88.1 A62,62 0 1 0 110,190"
-REGULAR = dict(width=28, end=166, dot=17)   # app logo, banner and icons from 32 px up
-HEAVY = dict(width=36, end=160, dot=20)     # icons at 16 to 24 px
-CENTER, SPAN = (126.5, 129.5), 185.0
+# The mark: a guitar cable that draws a C and ends in a jack plug with a sea-green tip.
+# Drawn in a 245 x 169 box. The plug is a grip, a collar, the sleeve, an insulating ring and the tip.
+CABLE = "M117.9,30.5 A62,62 0 1 0 78,140 L110,140"
+REGULAR = dict(width=30, shaft=21.6, ring=True)    # app logo, banner and icons from 48 px up
+HEAVY = dict(width=38, shaft=28, ring=False)       # icons at 16 to 32 px: thicker cable, one solid tip
+VIEW = (245, 169)
 
 
-def mark(ink, dot, weight=REGULAR):
-    return (f'<path d="{ARC} L{weight["end"]},190" fill="none" stroke="{ink}" stroke-width="{weight["width"]}" '
-            f'stroke-linecap="round" stroke-linejoin="round"/>'
-            f'<circle cx="202" cy="190" r="{weight["dot"]}" fill="{dot}"/>')
+def bounds(weight):
+    """Visual bounds of the mark (left, top, right, bottom): the arc's outer edge, the plug's grip and tip."""
+    edge = 16 - weight["width"] / 2
+    return edge, edge, 244, max(167.6, 140 + weight["width"] / 2)
+
+
+def mark(ink, accent, weight=REGULAR):
+    top, bottom = 140 - weight["shaft"] / 2, 140 + weight["shaft"] / 2
+    parts = [f'<path d="{CABLE}" fill="none" stroke="{ink}" stroke-width="{weight["width"]}" stroke-linecap="round" stroke-linejoin="round"/>',
+             f'<rect x="106" y="112.4" width="55.2" height="55.2" rx="8.4" fill="{ink}"/>',
+             f'<rect x="158.8" y="120.8" width="12" height="38.4" rx="2.4" fill="{ink}"/>']
+    if weight["ring"]:
+        parts += [f'<rect x="169.6" y="{top:g}" width="43.2" height="{weight["shaft"]:g}" fill="{accent}"/>',
+                  f'<rect x="211.6" y="{top:g}" width="7.2" height="{weight["shaft"]:g}" fill="{ink}"/>',
+                  f'<path d="M217.6,{top:g} L228.4,{top:g} Q240.4,{top:g} 244,140 Q240.4,{bottom:g} 228.4,{bottom:g} L217.6,{bottom:g} Z" fill="{accent}"/>']
+    else:
+        parts += [f'<path d="M169.6,{top:g} L228.4,{top:g} Q240.4,{top:g} 244,140 Q240.4,{bottom:g} 228.4,{bottom:g} L169.6,{bottom:g} Z" fill="{accent}"/>']
+    return "".join(parts)
 
 
 def tile_icon(inset=8, radius=54, fill=0.70, weight=REGULAR):
     """A white rounded tile in a 256 box with the mark filling `fill` of its width."""
     size = 256 - 2 * inset
-    s = fill * size / SPAN
-    tx, ty = 128 - CENTER[0] * s, 128 - CENTER[1] * s
+    left, top, right, bottom = bounds(weight)
+    s = fill * size / (right - left)
+    tx, ty = 128 - (left + right) / 2 * s, 128 - (top + bottom) / 2 * s
     return (f'<defs><linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">'
             f'<stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F2F0EB"/></linearGradient></defs>'
             f'<rect x="{inset}" y="{inset}" width="{size}" height="{size}" rx="{radius}" fill="url(#paper)"/>'
@@ -68,9 +83,9 @@ def banner(dark):
  <rect width="1280" height="320" rx="28" fill="url(#bg)"/>
  <rect x=".75" y=".75" width="1278.5" height="318.5" rx="27.25" fill="none" stroke="{edge}" stroke-width="1.5"/>
  <g stroke="url(#str)"><line x1="0" y1="92" x2="1280" y2="92" stroke-width="1.2"/><line x1="0" y1="120" x2="1280" y2="120" stroke-width="1.4"/><line x1="0" y1="148" x2="1280" y2="148" stroke-width="1.8"/><line x1="0" y1="176" x2="1280" y2="176" stroke-width="2"/><line x1="0" y1="204" x2="1280" y2="204" stroke-width="2.4"/><line x1="0" y1="232" x2="1280" y2="232" stroke-width="2.8"/></g>
- <g transform="translate(70,70) scale(0.82)">{mark(ink, dot)}</g>
- <text x="282" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="{ink}" letter-spacing="-1">CrankUp</text>
- <text x="286" y="238" font-family="Avenir Next" font-weight="500" font-size="30" fill="{sub}" letter-spacing="1">Guitar effects for Windows and macOS</text>
+ <g transform="translate(95.2,114.2) scale(0.78)">{mark(ink, dot)}</g>
+ <text x="318" y="190" font-family="Avenir Next" font-weight="600" font-size="96" fill="{ink}" letter-spacing="-1">CrankUp</text>
+ <text x="322" y="238" font-family="Avenir Next" font-weight="500" font-size="30" fill="{sub}" letter-spacing="1">Guitar effects for Windows and macOS</text>
 ''', (1280, 320))
 
 
@@ -80,7 +95,7 @@ def main():
     # macOS: the 256 design on Apple's 824-point tile in a 1024 canvas. The system draws the shadow.
     macos = svg("0 0 1024 1024", f'<g transform="translate(72.533,72.533) scale(3.43333)">{tile_icon()}</g>')
     files = {
-        "crankup-mark.svg": svg("30 40 200 176", mark(INK, ACCENT)),
+        "crankup-mark.svg": svg(f"0 0 {VIEW[0]} {VIEW[1]}", mark(INK, ACCENT)),
         "crankup-icon.svg": icon,
         "crankup-icon-small.svg": small,
         "crankup-icon-macos.svg": macos,
@@ -93,7 +108,7 @@ def main():
     render(files["crankup-banner.svg"], 2560, 640).save(BRAND / "crankup-banner.png", optimize=True)
     render(files["crankup-banner-dark.svg"], 2560, 640).save(BRAND / "crankup-banner-dark.png", optimize=True)
 
-    # macOS: every size rendered from vector, the smallest from the heavier drawing.
+    # macOS: every size rendered from vector, up to 32 px from the heavier drawing.
     work = pathlib.Path(tempfile.mkdtemp())
     iconset = work / "AppIcon.iconset"
     iconset.mkdir()
@@ -107,7 +122,7 @@ def main():
 
     # Windows: one image per size so the taskbar and Explorer never scale a bitmap.
     sizes = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
-    images = [render(small if px <= 24 else icon, px) for px in sizes]
+    images = [render(small if px <= 32 else icon, px) for px in sizes]
     images[-1].save(ROOT / "windows/src/CrankUp.ico", format="ICO", sizes=[(px, px) for px in sizes], append_images=images[:-1])
     print("Wrote", ", ".join(files), "+ PNGs, AppIcon.icns and CrankUp.ico")
 
