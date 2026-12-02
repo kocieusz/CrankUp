@@ -39,16 +39,6 @@
   - 52 tones with playing tips, including a Thrash bank for fast downpicked riffs.
 - **Light and dark.** Follow the system, or pick an appearance in Settings.
 
-## Latency
-
-At a **32-sample buffer**, a Focusrite Scarlett Solo measured **3.061 ms round trip** at 44.1 kHz on macOS. At 64 samples, the same setup measured **4.671 ms**.
-
-![Scarlett Solo round-trip latency at 44.1 kHz, in milliseconds by buffer size. 16 samples, 2.336 ms. 32, 3.061 ms. 64, 4.671 ms. 128, 7.415 ms. 256, 13.333 ms. 512, 24.830 to 24.989 ms.](docs/scarlett-solo-latency.svg)
-
-[RTL Utility](https://oblique-audio.com/rtl-utility.php) sent a signal from line output 1 through a cable to the Scarlett's line input with Direct Monitor off. Both runs agreed at 16–256 samples. The range at 512 shows both readings. This test measures the interface and driver with CrankUp outside the signal path.
-
-**Preset response.** In a separate offline test of CrankUp 2.7.0 at 44.1 kHz, the **Machine Downpick** preset crossed 1% of its peak impulse response after **12 samples (0.272 ms)**. Bypass crossed the same relative threshold on the input sample. The result held at block sizes of 32, 64 and 128 samples.
-
 ## Download
 
 | Windows 10/11 x64 | macOS 14+ (Apple Silicon and Intel) |
@@ -125,6 +115,16 @@ The [user guide](docs/GUIDE.md) covers:
     <img src="docs/architecture.svg" alt="The driver callback runs the C++ engine on the audio thread; the native app reads catalog.xml and hands the engine new chains without locks" width="860">
   </picture>
 </p>
+
+### Latency
+
+At a **32-sample buffer**, a Focusrite Scarlett Solo measured **3.061 ms round trip** at 44.1 kHz on macOS. At 64 samples, the same setup measured **4.671 ms**.
+
+![Scarlett Solo round-trip latency at 44.1 kHz, in milliseconds by buffer size. 16 samples, 2.336 ms. 32, 3.061 ms. 64, 4.671 ms. 128, 7.415 ms. 256, 13.333 ms. 512, 24.830 to 24.989 ms.](docs/scarlett-solo-latency.svg)
+
+[RTL Utility](https://oblique-audio.com/rtl-utility.php) sent a signal from line output 1 through a cable to the Scarlett's line input with Direct Monitor off. Both runs agreed at 16–256 samples. The range at 512 shows both readings. This test measures the interface and driver with CrankUp outside the signal path.
+
+**Preset response.** In a separate offline test of CrankUp 2.7.0 at 44.1 kHz, the **Machine Downpick** preset crossed 1% of its peak impulse response after **12 samples (0.272 ms)**. Bypass crossed the same relative threshold on the input sample. The result held at block sizes of 32, 64 and 128 samples.
 
 ## Factory tones
 
