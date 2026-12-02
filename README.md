@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>Zero-latency guitar effects for Windows and macOS.</b><br>
+  <b>Low-latency guitar effects for Windows and macOS.</b><br>
   17 effects · 52 factory tones · one C++ DSP engine · ASIO and CoreAudio
 </p>
 
@@ -29,7 +29,7 @@
 
 ## Why CrankUp
 
-- **Nothing waits.** Effects run inside the audio driver's callback with no extra buffer, so at 48 kHz a 32-sample buffer means 0.67 ms. The heaviest drives add 0.09 ms.
+- **Low-latency monitoring.** CrankUp processes effects inside the audio driver's callback without adding another buffer. [See the latency measurements](#latency).
 - **Clean distortion.** Fuzz and Distortion run at eight times the sample rate with anti-derivative anti-aliasing, so aliasing stays near −90 dB even on high notes.
 - **One engine, two native apps.** A shared C++17 DSP core runs over ASIO on Windows and over CoreAudio on macOS, with a native interface on each: WPF and SwiftUI.
 - **Made for playing.**
@@ -38,6 +38,16 @@
   - Flat knobs.
   - 52 tones with playing tips, including a Thrash bank for fast downpicked riffs.
 - **Light and dark.** Follow the system, or pick an appearance in Settings.
+
+## Latency
+
+At a **32-sample buffer**, a Focusrite Scarlett Solo measured **3.061 ms round trip** at 44.1 kHz on macOS. At 64 samples, the same setup measured **4.671 ms**.
+
+![Scarlett Solo round-trip latency at 44.1 kHz, in milliseconds by buffer size. 16 samples, 2.336 ms. 32, 3.061 ms. 64, 4.671 ms. 128, 7.415 ms. 256, 13.333 ms. 512, 24.830 to 24.989 ms.](docs/scarlett-solo-latency.svg)
+
+[RTL Utility](https://oblique-audio.com/rtl-utility.php) sent a signal from line output 1 through a cable to the Scarlett's line input with Direct Monitor off. Both runs agreed at 16–256 samples. The range at 512 shows both readings. This test measures the interface and driver with CrankUp outside the signal path.
+
+**Preset response.** In a separate offline test of CrankUp 2.7.0 at 44.1 kHz, the **Machine Downpick** preset crossed 1% of its peak impulse response after **12 samples (0.272 ms)**. Bypass crossed the same relative threshold on the input sample. The result held at block sizes of 32, 64 and 128 samples.
 
 ## Download
 
@@ -98,8 +108,8 @@ The [user guide](docs/GUIDE.md) covers:
 
 | Measurement | Result |
 | --- | --- |
-| First response to an impulse | Sample 0 for Auto-Wah, Phaser, Flanger, Lamp Vibe and Plate Reverb. Fuzz and Distortion add a 4.5-sample group delay (0.09 ms at 48 kHz) through their oversamplers |
-| Oversampler | 3 polyphase IIR half-band stages to 8×. Flat within 0.0001 dB up to 20 kHz, with 104 dB image rejection |
+| First response to an impulse | Sample 0 for Auto-Wah, Phaser, Flanger, Lamp Vibe and Plate Reverb. Sample 3 for Fuzz and Distortion at 48 kHz |
+| Oversampler | 3 polyphase IIR half-band stages to 8×. Group delay of 4.46 samples at 1 kHz (0.093 ms at 48 kHz). Flat within 0.0001 dB up to 20 kHz, with 104 dB image rejection |
 | Aliasing at full drive | 88 to 92 dB below the signal for notes up to 2.5 kHz, and at least 74 dB below at 6.6 kHz |
 | Stability | 560 renders across parameter extremes and five sample rates stay finite, bounded and silent after the input stops |
 | Loudness | Within ±1 dB across tone, resonance, feedback and mix |

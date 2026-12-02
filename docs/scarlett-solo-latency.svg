@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="756pt" height="399.6pt" viewBox="0 0 756 399.6" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <title>Scarlett Solo analog round-trip latency by audio buffer size</title>
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:title>Scarlett Solo analog round-trip latency by audio buffer size</dc:title>
+    <dc:description>At 44.1 kHz, the measured signal round trip was 2.336 ms at 16 samples, 3.061 at 32, 4.671 at 64, 7.415 at 128, 13.333 at 256, and 24.830 to 24.989 at 512.</dc:description>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.10.8, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 399.6
+L 756 399.6
+L 756 0
+L 0 0
+z
+" style="fill: #172423"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 151.2 330.0696
+L 548.1 330.0696
+L 548.1 120.2796
+L 151.2 120.2796
+z
+" style="fill: #172423"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1">
+      <path d="M 151.2 330.0696
+L 151.2 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_2"/>
+     <g id="text_1">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="151.2" y="347.187725" transform="rotate(-0 151.2 347.187725)">0</text>
+     </g>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_3">
+      <path d="M 230.58 330.0696
+L 230.58 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_4"/>
+     <g id="text_2">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="230.58" y="347.187725" transform="rotate(-0 230.58 347.187725)">5</text>
+     </g>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_5">
+      <path d="M 309.96 330.0696
+L 309.96 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_6"/>
+     <g id="text_3">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="309.96" y="347.187725" transform="rotate(-0 309.96 347.187725)">10</text>
+     </g>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_7">
+      <path d="M 389.34 330.0696
+L 389.34 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_8"/>
+     <g id="text_4">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="389.34" y="347.187725" transform="rotate(-0 389.34 347.187725)">15</text>
+     </g>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_9">
+      <path d="M 468.72 330.0696
+L 468.72 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_10"/>
+     <g id="text_5">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="468.72" y="347.187725" transform="rotate(-0 468.72 347.187725)">20</text>
+     </g>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_11">
+      <path d="M 548.1 330.0696
+L 548.1 120.2796
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke-dasharray: 1.4,2.8; stroke-dashoffset: 0; stroke: #405750; stroke-width: 0.7"/>
+     </g>
+     <g id="line2d_12"/>
+     <g id="text_6">
+      <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: middle; fill: #b9cec7" x="548.1" y="347.187725" transform="rotate(-0 548.1 347.187725)">25</text>
+     </g>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2"/>
+   <g id="LineCollection_1">
+    <path d="M 151.2 137.7621
+L 188.286336 137.7621
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_13">
+    <defs>
+     <path id="m5421b95156" d="M 0 3.5
+C 0.928211 3.5 1.81853 3.131218 2.474874 2.474874
+C 3.131218 1.81853 3.5 0.928211 3.5 0
+C 3.5 -0.928211 3.131218 -1.81853 2.474874 -2.474874
+C 1.81853 -3.131218 0.928211 -3.5 0 -3.5
+C -0.928211 -3.5 -1.81853 -3.131218 -2.474874 -2.474874
+C -3.131218 -1.81853 -3.5 -0.928211 -3.5 0
+C -3.5 0.928211 -3.131218 1.81853 -2.474874 2.474874
+C -1.81853 3.131218 -0.928211 3.5 0 3.5
+z
+" style="stroke: #71d6bf"/>
+    </defs>
+    <g>
+     <use xlink:href="#m5421b95156" x="188.286336" y="137.7621" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_2">
+    <path d="M 151.2 172.7271
+L 199.796436 172.7271
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_14">
+    <g>
+     <use xlink:href="#m5421b95156" x="199.796436" y="172.7271" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_3">
+    <path d="M 151.2 207.6921
+L 225.356796 207.6921
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_15">
+    <g>
+     <use xlink:href="#m5421b95156" x="225.356796" y="207.6921" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_4">
+    <path d="M 151.2 242.6571
+L 268.92054 242.6571
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_16">
+    <g>
+     <use xlink:href="#m5421b95156" x="268.92054" y="242.6571" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_5">
+    <path d="M 151.2 277.6221
+L 362.874708 277.6221
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_17">
+    <g>
+     <use xlink:href="#m5421b95156" x="362.874708" y="277.6221" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_6">
+    <path d="M 151.2 312.5871
+L 545.40108 312.5871
+" clip-path="url(#p6be85e95c5)" style="fill: none; stroke: #71d6bf; stroke-width: 4.2"/>
+   </g>
+   <g id="line2d_18">
+    <g>
+     <use xlink:href="#m5421b95156" x="545.40108" y="312.5871" style="fill: #71d6bf; stroke: #71d6bf"/>
+    </g>
+   </g>
+   <g id="LineCollection_7">
+    <path d="M 545.40108 312.5871
+L 547.925364 312.5871
+" style="fill: none; stroke: #f2f6f1; stroke-width: 2"/>
+   </g>
+   <g id="LineCollection_8">
+    <path d="M 547.925364 309.44025
+L 547.925364 315.73395
+" style="fill: none; stroke: #f2f6f1; stroke-width: 1.5"/>
+   </g>
+  </g>
+  <g id="text_7">
+   <text style="font-weight: 700; font-size: 27px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="44.604" y="42.110044" transform="rotate(-0 44.604 42.110044)">Scarlett Solo round-trip latency</text>
+  </g>
+  <g id="text_8">
+   <text style="font-size: 12px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #b9cec7" x="45.36" y="70.04445" transform="rotate(-0 45.36 70.04445)">Analog loopback on macOS  /  44.1 kHz  /  2 measurements per buffer</text>
+  </g>
+  <g id="text_9">
+   <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #b9cec7" x="45.36" y="107.054975" transform="rotate(-0 45.36 107.054975)">BUFFER</text>
+  </g>
+  <g id="text_10">
+   <text style="font-weight: 700; font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #b9cec7" x="582.12" y="107.054975" transform="rotate(-0 582.12 107.054975)">ROUND TRIP (ms)</text>
+  </g>
+  <g id="text_11">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="141.625225" transform="rotate(-0 45.36 141.625225)">16</text>
+  </g>
+  <g id="text_12">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="141.625225" transform="rotate(-0 582.12 141.625225)">2.336</text>
+  </g>
+  <g id="text_13">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="176.590225" transform="rotate(-0 45.36 176.590225)">32</text>
+  </g>
+  <g id="text_14">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="176.590225" transform="rotate(-0 582.12 176.590225)">3.061</text>
+  </g>
+  <g id="text_15">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="211.555225" transform="rotate(-0 45.36 211.555225)">64</text>
+  </g>
+  <g id="text_16">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="211.555225" transform="rotate(-0 582.12 211.555225)">4.671</text>
+  </g>
+  <g id="text_17">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="246.520225" transform="rotate(-0 45.36 246.520225)">128</text>
+  </g>
+  <g id="text_18">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="246.520225" transform="rotate(-0 582.12 246.520225)">7.415</text>
+  </g>
+  <g id="text_19">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="281.485225" transform="rotate(-0 45.36 281.485225)">256</text>
+  </g>
+  <g id="text_20">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="281.485225" transform="rotate(-0 582.12 281.485225)">13.333</text>
+  </g>
+  <g id="text_21">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="45.36" y="316.450225" transform="rotate(-0 45.36 316.450225)">512</text>
+  </g>
+  <g id="text_22">
+   <text style="font-weight: 700; font-size: 14px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #f2f6f1" x="582.12" y="316.450225" transform="rotate(-0 582.12 316.450225)">24.830–24.989</text>
+  </g>
+  <g id="text_23">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #b9cec7" x="45.36" y="376.385375" transform="rotate(-0 45.36 376.385375)">Buffer size in samples</text>
+  </g>
+  <g id="text_24">
+   <text style="font-size: 10px; font-family: 'DejaVu Sans', 'Arial', sans-serif; text-anchor: start; fill: #b9cec7" x="421.848" y="376.385375" transform="rotate(-0 421.848 376.385375)">Round-trip time in milliseconds</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p6be85e95c5">
+   <rect x="151.2" y="120.2796" width="396.9" height="209.79"/>
+  </clipPath>
+ </defs>
+</svg>
