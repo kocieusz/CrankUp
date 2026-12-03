@@ -1,0 +1,21 @@
+[package]
+name = "crankup-ui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "CrankUp window, drawn with Rune (anomalyco/rune 054f0738a4a46f179e63f0c6e80765fa6c5fc0a0)."
+
+[dependencies]
+rune = { path = "../.local/rune/crates/rune", features = ["native-file-dialog"] }
+
+# A dependency's [patch] does not apply here. These are the same vendor trees Rune's workspace patches.
+[patch.crates-io]
+wgpu-hal = { path = "../.local/rune/vendor/wgpu-hal" }
+naga = { path = "../.local/rune/vendor/naga" }
+winit = { path = "../.local/rune/vendor/winit" }
+sctk-adwaita = { path = "../.local/rune/vendor/sctk-adwaita" }
+parley_engine = { path = "../.local/rune/vendor/parley_engine" }
+accesskit_windows = { path = "../.local/rune/vendor/accesskit_windows" }
+accesskit_atspi_common = { path = "../.local/rune/vendor/accesskit_atspi_common" }
+accesskit_unix = { path = "../.local/rune/vendor/accesskit_unix" }
+accesskit_macos = { path = "../.local/rune/vendor/accesskit_macos" }

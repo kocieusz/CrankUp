@@ -2,6 +2,11 @@
 /windows/out/
 /macos/.build/
 /dist/
+/target/
+/ui/target/
+
+# Local checkouts. The Rune UI pins a clone here; it is not part of the app.
+/.local/
 
 # macOS
 .DS_Store
